@@ -544,6 +544,70 @@
     .chip-yellow { background: #fef9c3; color: #ca8a04; }
     .highlight-row { background: #eff6ff !important; font-weight: 600; }
 
+    /* ── Em alta bar ── */
+    .em-alta-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      overflow-x: auto;
+      flex-wrap: wrap;
+    }
+    .em-alta-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+    }
+    .em-alta-chip {
+      padding: 3px 10px;
+      background: #fef9c3;
+      color: #92400e;
+      border: 1px solid #fde68a;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* ── Inline select (for interactive analytics) ── */
+    .inline-select {
+      padding: 5px 10px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #374151;
+      background: #fff;
+      cursor: pointer;
+    }
+    .inline-select:focus { outline: none; border-color: #3b82f6; }
+
+    /* ── Section header with inline controls ── */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 24px 0 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .section-header .section-title { margin: 0; padding: 0; border: none; }
+
+    /* ── Similares section ── */
+    .similares-form {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
     /* ── Footer ── */
     footer {
       text-align: center;
@@ -668,6 +732,16 @@
    TAB — EXPLORAR
 ═══════════════════════════════════════════════════════════════ #}
 <div id="explorar" class="tab-pane active">
+
+  {# Em Alta bar (RF11) #}
+  {% if resultados.rf11 and resultados.rf11.mais_vendidos %}
+  <div class="em-alta-bar">
+    <span class="em-alta-label">Em alta:</span>
+    {% for p in resultados.rf11.mais_vendidos[:6] %}
+      <span class="em-alta-chip">{{ p.PRODUTO }} &nbsp; {{ p.QTD_VENDIDA }}x</span>
+    {% endfor %}
+  </div>
+  {% endif %}
 
   {# Filtros de busca #}
   <div class="filter-bar">
@@ -794,6 +868,51 @@
       <div style="font-size:14px;margin-top:4px;">Tente ajustar os filtros ou <a href="/" style="color:#2563eb;">limpe a busca</a></div>
     </div>
   {% endif %}
+
+  {# ── Produtos Similares (RF2) ── #}
+  <hr class="sep" style="margin-top:32px;">
+  <div class="section-title">Produtos Similares</div>
+  <form class="similares-form" method="get" action="/" id="similares-form">
+    <input type="hidden" name="d_ini"           value="{{ filtros.d_ini }}">
+    <input type="hidden" name="d_fim"           value="{{ filtros.d_fim }}">
+    <input type="hidden" name="x"               value="{{ filtros.x }}">
+    <input type="hidden" name="y"               value="{{ filtros.y }}">
+    <input type="hidden" name="raio_km"         value="{{ filtros.raio_km }}">
+    <input type="hidden" name="cod_cat_filtro"  value="{{ filtros.cod_cat_filtro or '' }}">
+    <input type="hidden" name="palavra"         value="{{ filtros.palavra }}">
+    <input type="hidden" name="preco_min"       value="{{ filtros.preco_min }}">
+    <input type="hidden" name="preco_max"       value="{{ filtros.preco_max }}">
+    <input type="hidden" name="_tab"            value="explorar">
+    <span style="font-size:14px;color:#64748b;">Ver produtos similares a:</span>
+    <select name="id_anuncio_base" class="inline-select" onchange="this.form.submit()">
+      <option value="">— selecione um anúncio —</option>
+      {% for a in anuncios if a.STATUS == 'ATIVO' %}
+      <option value="{{ a.ID_ANUNCIO }}" {% if a.ID_ANUNCIO == filtros.id_anuncio_base %}selected{% endif %}>{{ a.TITULO }}</option>
+      {% endfor %}
+    </select>
+  </form>
+  {% if filtros.id_anuncio_base and resultados.rf2 %}
+    <div class="listings-grid">
+      {% for a in resultados.rf2 %}
+        {% set cc = cat_color.get(a.CATEGORIA, {'bg': 'linear-gradient(135deg,#ede9fe,#ddd6fe)', 'text': '#6d28d9'}) %}
+        <div class="listing-card">
+          <div class="card-thumb" style="background: {{ cc.bg }};">
+            <span class="cat-badge" style="background: {{ cc.bg }}; color: {{ cc.text }}; border: 1px solid {{ cc.text }}33;">{{ a.CATEGORIA }}</span>
+            <span class="card-thumb-letter" style="color: {{ cc.text }};">{{ a.CATEGORIA[0] }}</span>
+          </div>
+          <div class="card-body">
+            <div class="card-price">R$ {{ "%.2f"|format(a.PRECO) }}</div>
+            <div class="card-title-text" title="{{ a.TITULO }}">{{ a.TITULO }}</div>
+            <div class="card-meta">{{ a.VENDEDOR }}</div>
+            <div class="card-meta">{{ a.CIDADE }} &nbsp;·&nbsp; {{ a.DISTANCIA_KM }} km</div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% elif filtros.id_anuncio_base %}
+    <p class="text-muted">Nenhum produto similar encontrado.</p>
+  {% endif %}
+
 </div>
 
 
@@ -1046,9 +1165,10 @@
     </div>
     <div class="period-body" id="period-body">
       <form method="get" action="/" id="period-form">
-        <input type="hidden" name="palavra" value="{{ filtros.palavra }}">
+        <input type="hidden" name="palavra"   value="{{ filtros.palavra }}">
         <input type="hidden" name="preco_min" value="{{ filtros.preco_min }}">
         <input type="hidden" name="preco_max" value="{{ filtros.preco_max }}">
+        <input type="hidden" name="_tab"      value="painel">
         <div class="period-grid">
           <div class="form-group">
             <label>Data início</label>
@@ -1075,12 +1195,6 @@
             <select name="cod_cat_filtro">
               <option value="">Todas</option>
               {% for c in categorias %}<option value="{{ c.CODIGO }}" {% if c.CODIGO == filtros.cod_cat_filtro %}selected{% endif %}>{{ c.NOME }}</option>{% endfor %}
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Referência de comparação</label>
-            <select name="id_anuncio_base">
-              {% for a in anuncios %}<option value="{{ a.ID_ANUNCIO }}" {% if a.ID_ANUNCIO == filtros.id_anuncio_base %}selected{% endif %}>#{{ a.ID_ANUNCIO }} — {{ a.TITULO }}</option>{% endfor %}
             </select>
           </div>
           <div class="form-group" style="display:flex;align-items:flex-end;">
@@ -1219,8 +1333,15 @@
   {% endif %}
 
   {# ── Desempenho de Vendas (RF9) ── #}
-  <div class="section-title">Desempenho de Vendas por Categoria</div>
-  <p class="section-desc">Ranking de vendedores na categoria selecionada durante o período.</p>
+  <div class="section-header">
+    <div class="section-title">Desempenho de Vendas por Categoria</div>
+    <select class="inline-select" onchange="quickFilter('cod_cat_filtro', this.value)">
+      <option value="">Todas as categorias</option>
+      {% for c in categorias %}
+      <option value="{{ c.CODIGO }}" {% if c.CODIGO == filtros.cod_cat_filtro %}selected{% endif %}>{{ c.NOME }}</option>
+      {% endfor %}
+    </select>
+  </div>
   {% if resultados.rf9 %}
     <div class="card" style="padding:0;">
       <div class="table-wrap">
@@ -1246,34 +1367,20 @@
     <p class="text-muted">Nenhuma venda no período.</p>
   {% endif %}
 
-  {# ── Produtos Similares (RF2) ── #}
-  <div class="section-title">Produtos Similares no Mercado</div>
-  <p class="section-desc">Anúncios da mesma categoria e faixa de preço do produto de referência selecionado — use para acompanhar a concorrência.</p>
-  {% if resultados.rf2 %}
-    <div class="listings-grid">
-      {% for a in resultados.rf2 %}
-        {% set cc = cat_color.get(a.CATEGORIA, {'bg': 'linear-gradient(135deg,#ede9fe,#ddd6fe)', 'text': '#6d28d9'}) %}
-        <div class="listing-card">
-          <div class="card-thumb" style="background: {{ cc.bg }};">
-            <span class="card-thumb-letter" style="color: {{ cc.text }};">{{ a.CATEGORIA[0] }}</span>
-          </div>
-          <div class="card-body">
-            <div class="card-price">R$ {{ "%.2f"|format(a.PRECO) }}</div>
-            <div class="card-title-text">{{ a.TITULO }}</div>
-            <div class="card-meta">{{ a.VENDEDOR }}</div>
-            <div class="card-meta">{{ a.CIDADE }} &nbsp;·&nbsp; {{ a.DISTANCIA_KM }} km</div>
-          </div>
-        </div>
+  {# ── Vendas por Categoria (RF8) ── #}
+  <div class="section-header">
+    <div class="section-title">Desempenho por Categoria</div>
+    <select class="inline-select" onchange="quickFilter('cod_cat_filtro', this.value)">
+      <option value="">Todas as categorias</option>
+      {% for c in categorias %}
+      <option value="{{ c.CODIGO }}" {% if c.CODIGO == filtros.cod_cat_filtro %}selected{% endif %}>{{ c.NOME }}</option>
       {% endfor %}
-    </div>
-  {% else %}
-    <p class="text-muted">Nenhum anúncio similar encontrado com os parâmetros atuais.</p>
-  {% endif %}
+    </select>
+  </div>
+  <div class="card" style="padding:0;">{{ render_table(resultados.rf8) }}</div>
 
-  <hr class="sep">
-
-  {# ── Mais Vendidos (RF11) ── #}
-  <div class="section-title">Em Alta — Mais e Menos Vendidos</div>
+  {# ── Mais / Menos Vendidos (RF11) ── #}
+  <div class="section-title">Mais e Menos Vendidos</div>
   <div class="two-col">
     <div class="card">
       <div class="card-title">Mais vendidos</div>
@@ -1284,10 +1391,6 @@
       {{ render_table(resultados.rf11.menos_vendidos) }}
     </div>
   </div>
-
-  {# ── Vendas por Categoria (RF8) ── #}
-  <div class="section-title">Desempenho por Categoria</div>
-  <div class="card" style="padding:0;">{{ render_table(resultados.rf8) }}</div>
 
   {# ── Top Vendedores (RF4) ── #}
   <div class="section-title">Ranking de Vendedores</div>
@@ -1398,8 +1501,10 @@
   // Restore tab from URL hash or search param
   (function() {
     var params = new URLSearchParams(window.location.search);
-    var palavra = params.get("palavra") || "";
-    if (palavra.trim() !== "") {
+    var tab = params.get("_tab") || "";
+    if (tab && document.getElementById(tab)) {
+      activateTab(tab);
+    } else if ((params.get("palavra") || "").trim() !== "") {
       activateTab("explorar");
     } else if (window.location.hash) {
       var id = window.location.hash.slice(1);
@@ -1422,6 +1527,20 @@
   function togglePeriod() {
     var body = document.getElementById("period-body");
     body.classList.toggle("open");
+  }
+
+  // ── Quick filter (inline selects in Painel) ──
+  function quickFilter(param, value) {
+    var form = document.getElementById("period-form");
+    var el = form.querySelector("[name='" + param + "']");
+    if (el) {
+      el.value = value;
+    } else {
+      var inp = document.createElement("input");
+      inp.type = "hidden"; inp.name = param; inp.value = value;
+      form.appendChild(inp);
+    }
+    form.submit();
   }
 
   // ── Filter bar apply ──
