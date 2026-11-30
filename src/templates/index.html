@@ -788,6 +788,7 @@
         <div class="card-body">
           <div class="card-price">R$ {{ "%.2f"|format(a.PRECO) }}</div>
           <div class="card-title-text" title="{{ a.TITULO }}">{{ a.TITULO }}</div>
+          <div class="card-meta" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="{{ a.DESCRICAO }}">{{ a.DESCRICAO }}</div>
           <div class="card-meta"><span class="rep-stars">★</span> {{ rep_por_nome.get(a.VENDEDOR, '—') if rep_por_nome.get(a.VENDEDOR) else '—' }} &nbsp;·&nbsp; {{ a.VENDEDOR }}</div>
           <div class="card-meta">{{ a.CIDADE }} &nbsp;·&nbsp; {{ a.DISTANCIA_KM }} km</div>
           {% set is_mine = a.ID_ANUNCIO in (meus_anuncios | map(attribute='ID_ANUNCIO') | list) %}
@@ -817,6 +818,7 @@
           <div class="dialog-body">
             <div class="dialog-info">
               <p><strong>{{ a.TITULO }}</strong></p>
+              <p style="font-size:13px;color:#64748b;">{{ a.DESCRICAO }}</p>
               <p>Vendedor: {{ a.VENDEDOR }} &nbsp; <span class="rep-stars">★</span> {{ rep_por_nome.get(a.VENDEDOR) or '—' }}</p>
               <p>Preço anunciado: <strong style="color:#16a34a;">R$ {{ "%.2f"|format(a.PRECO) }}</strong></p>
             </div>
@@ -844,6 +846,7 @@
           <div class="dialog-body">
             <div class="dialog-info">
               <p><strong>{{ a.TITULO }}</strong></p>
+              <p style="font-size:13px;color:#64748b;">{{ a.DESCRICAO }}</p>
               <p>Vendedor: {{ a.VENDEDOR }}</p>
               <p>Preço unitário: <strong style="color:#16a34a;">R$ {{ "%.2f"|format(a.PRECO) }}</strong></p>
             </div>
@@ -863,7 +866,6 @@
   </div>
   {% else %}
     <div style="text-align:center;padding:60px 0;color:#94a3b8;">
-      <div style="font-size:48px;margin-bottom:12px;">&#128269;</div>
       <div style="font-size:16px;font-weight:600;">Nenhum anúncio encontrado</div>
       <div style="font-size:14px;margin-top:4px;">Tente ajustar os filtros ou <a href="/" style="color:#2563eb;">limpe a busca</a></div>
     </div>
@@ -1055,13 +1057,42 @@
             <tr>
               <td>{{ v.ID_VENDA }}</td>
               <td><strong>{{ v.ANUNCIO_TITULO }}</strong></td>
-              <td>{{ v.VENDEDOR_NOME }}</td>
+              <td>
+                {{ v.VENDEDOR_NOME }}
+                <button class="btn btn-ghost btn-sm" style="padding:2px 6px;font-size:11px;margin-left:4px;" onclick="document.getElementById('vend-info-{{ v.ID_VENDA }}').showModal()">Contato</button>
+              </td>
               <td>{{ v.QUANTIDADE }}</td>
               <td>R$ {{ "%.2f"|format(v.VALOR_UNIT) }}</td>
               <td><strong style="color:#16a34a;">R$ {{ "%.2f"|format(v.VALOR_UNIT * v.QUANTIDADE) }}</strong></td>
               <td style="white-space:nowrap;color:#64748b;">{{ v.DATA_HORA[:10] }}</td>
-              <td><button class="btn btn-ghost btn-sm" onclick="document.getElementById('avaliar-{{ v.ID_VENDA }}').showModal()">Avaliar</button></td>
+              <td>
+                {% if v.ID_VENDA in avaliadas_ids %}
+                  <span class="chip chip-green">Avaliado</span>
+                {% else %}
+                  <button class="btn btn-ghost btn-sm" onclick="document.getElementById('avaliar-{{ v.ID_VENDA }}').showModal()">Avaliar</button>
+                {% endif %}
+              </td>
             </tr>
+
+            {# Modal — Contato do Vendedor #}
+            {% set vend = usuarios_info.get(v.CPF_VEND, {}) %}
+            <dialog id="vend-info-{{ v.ID_VENDA }}">
+              <div class="dialog-header">
+                <h3>Dados do Vendedor</h3>
+                <button class="dialog-close" onclick="this.closest('dialog').close()">×</button>
+              </div>
+              <div class="dialog-body">
+                <div class="dialog-info">
+                  <p>Nome: <strong>{{ vend.get('NOME', v.VENDEDOR_NOME) }}</strong></p>
+                  <p>E-mail: <strong>{{ vend.get('EMAIL', '—') }}</strong></p>
+                  <p>Telefone(s): <strong>{{ vend.get('TELEFONES', []) | join(', ') or 'Não informado' }}</strong></p>
+                  <p>Localização: <strong>{{ vend.get('CIDADE', '—') }} / {{ vend.get('ESTADO', '—') }}</strong></p>
+                </div>
+              </div>
+              <div class="dialog-footer">
+                <button type="button" class="btn btn-primary btn-sm" onclick="this.closest('dialog').close()">Fechar</button>
+              </div>
+            </dialog>
 
             {# Modal — Avaliar #}
             <dialog id="avaliar-{{ v.ID_VENDA }}">
@@ -1208,7 +1239,6 @@
   {# ── Minha Conta ── #}
   {% set minha_rep = resultados.rf1 | selectattr("CPF_VENDEDOR", "equalto", usuario_logado.CPF) | first %}
   {% set meus_pedidos_vend = vendas | selectattr("CPF_VEND", "equalto", usuario_logado.CPF) | list %}
-  {% set meu_faturamento = meus_pedidos_vend | sum(attribute="VALOR_UNIT") %}
 
   <div class="section-title">Minha Conta</div>
   <div class="stats-grid">
@@ -1226,7 +1256,7 @@
     <div class="stat-card">
       <div class="stat-label">Vendas realizadas</div>
       <div class="stat-value">{{ meus_pedidos_vend | length }}</div>
-      <div class="stat-sub">pedidos como vendedor</div>
+      <div class="stat-sub">R$ {{ "%.2f"|format(meu_faturamento) }} faturados</div>
     </div>
     <div class="stat-card">
       <div class="stat-label">Meus anúncios</div>
@@ -1246,7 +1276,7 @@
     <div class="card-title">Meus Anúncios</div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>#</th><th>Título</th><th>Categoria</th><th>Preço</th><th>Cidade</th><th>Status</th></tr></thead>
+        <thead><tr><th>#</th><th>Título</th><th>Categoria</th><th>Preço</th><th>Cidade</th><th>Status</th><th></th></tr></thead>
         <tbody>
           {% for a in meus_anuncios %}
           <tr>
@@ -1256,6 +1286,13 @@
             <td style="color:#16a34a;font-weight:600;">R$ {{ "%.2f"|format(a.PRECO) }}</td>
             <td>{{ a.CIDADE }}</td>
             <td><span class="chip {% if a.STATUS == 'ATIVO' %}chip-green{% else %}chip-gray{% endif %}">{{ a.STATUS }}</span></td>
+            <td>
+              <form action="/anuncios/{{ a.ID_ANUNCIO }}/status" method="post" style="display:inline;">
+                <button type="submit" class="btn btn-ghost btn-sm">
+                  {{ 'Pausar' if a.STATUS == 'ATIVO' else 'Reativar' }}
+                </button>
+              </form>
+            </td>
           </tr>
           {% endfor %}
         </tbody>
@@ -1273,10 +1310,14 @@
         <thead><tr><th>#</th><th>Produto</th><th>Comprador</th><th>Valor</th><th>Status</th><th>Data</th><th></th></tr></thead>
         <tbody>
           {% for o in ofertas_recebidas %}
+          {% set comp = usuarios_info.get(o.CPF_COMP, {}) %}
           <tr>
             <td>{{ o.ID_OFERTA }}</td>
             <td>{{ o.ANUNCIO_TITULO }}</td>
-            <td>{{ o.COMPRADOR_NOME }}</td>
+            <td>
+              {{ o.COMPRADOR_NOME }}
+              <button class="btn btn-ghost btn-sm" style="padding:2px 6px;font-size:11px;margin-left:4px;" onclick="document.getElementById('comp-oferta-{{ o.ID_OFERTA }}').showModal()">Detalhes</button>
+            </td>
             <td><strong style="color:#16a34a;">R$ {{ "%.2f"|format(o.VALOR) }}</strong></td>
             <td>
               {% if o.STATUS == 'PENDENTE' %}<span class="chip chip-yellow">Pendente</span>
@@ -1284,12 +1325,35 @@
               {% else %}<span class="chip chip-gray">Recusada</span>{% endif %}
             </td>
             <td style="color:#64748b;">{{ o.DATA_HORA[:10] }}</td>
-            <td>
+            <td style="white-space:nowrap;">
               {% if o.STATUS == 'PENDENTE' %}
               <button class="btn btn-success btn-sm" onclick="document.getElementById('aceitar-{{ o.ID_OFERTA }}').showModal()">Aceitar</button>
+              <form action="/ofertas/{{ o.ID_OFERTA }}/recusar" method="post" style="display:inline;">
+                <button type="submit" class="btn btn-ghost btn-sm" style="color:#dc2626;">Recusar</button>
+              </form>
               {% endif %}
             </td>
           </tr>
+
+          {# Modal — Detalhes do Comprador na Oferta #}
+          <dialog id="comp-oferta-{{ o.ID_OFERTA }}">
+            <div class="dialog-header">
+              <h3>Dados do Comprador</h3>
+              <button class="dialog-close" onclick="this.closest('dialog').close()">×</button>
+            </div>
+            <div class="dialog-body">
+              <div class="dialog-info">
+                <p>Nome: <strong>{{ comp.get('NOME', o.COMPRADOR_NOME) }}</strong></p>
+                <p>E-mail: <strong>{{ comp.get('EMAIL', '—') }}</strong></p>
+                <p>Telefone(s): <strong>{{ comp.get('TELEFONES', []) | join(', ') or 'Não informado' }}</strong></p>
+                <p>Endereço: <strong>{{ comp.get('RUA', '—') }}</strong></p>
+                <p>Cidade/UF: <strong>{{ comp.get('CIDADE', '—') }} / {{ comp.get('ESTADO', '—') }} — CEP {{ comp.get('CEP', '—') }}</strong></p>
+              </div>
+            </div>
+            <div class="dialog-footer">
+              <button type="button" class="btn btn-primary btn-sm" onclick="this.closest('dialog').close()">Fechar</button>
+            </div>
+          </dialog>
 
           {# Modal — Aceitar Oferta / Concluir Venda #}
           {% if o.STATUS == 'PENDENTE' %}
@@ -1301,10 +1365,12 @@
             <form action="/vendas" method="post">
               <input type="hidden" name="cpf_comp" value="{{ o.CPF_COMP }}">
               <input type="hidden" name="id_anuncio" value="{{ o.ID_ANUNCIO }}">
+              <input type="hidden" name="id_oferta" value="{{ o.ID_OFERTA }}">
               <div class="dialog-body">
                 <div class="dialog-info">
                   <p>Produto: <strong>{{ o.ANUNCIO_TITULO }}</strong></p>
-                  <p>Comprador: <strong>{{ o.COMPRADOR_NOME }}</strong></p>
+                  <p>Comprador: <strong>{{ o.COMPRADOR_NOME }}</strong> ({{ comp.get('CIDADE', '—') }}/{{ comp.get('ESTADO', '—') }})</p>
+                  <p style="font-size:13px;color:#64748b;">Contato: {{ comp.get('EMAIL', '—') }} &nbsp;·&nbsp; {{ comp.get('TELEFONES', []) | join(', ') or 'Sem telefone' }}</p>
                   <p>Oferta: <strong style="color:#16a34a;">R$ {{ "%.2f"|format(o.VALOR) }}</strong></p>
                 </div>
                 <div class="form-row">
@@ -1321,6 +1387,93 @@
               <div class="dialog-footer">
                 <button type="button" class="btn btn-ghost btn-sm" onclick="this.closest('dialog').close()">Cancelar</button>
                 <button type="submit" class="btn btn-success btn-sm">Confirmar Venda</button>
+              </div>
+            </form>
+          </dialog>
+          {% endif %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  {# Vendas realizadas como vendedor #}
+  {% if meus_pedidos_vend %}
+  <div class="card">
+    <div class="card-title">Minhas Vendas Realizadas</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Produto</th><th>Comprador</th><th>Qtd</th><th>Total</th><th>Data</th><th></th></tr></thead>
+        <tbody>
+          {% for v in meus_pedidos_vend %}
+          {% set comp_v = usuarios_info.get(v.CPF_COMP, {}) %}
+          <tr>
+            <td>{{ v.ID_VENDA }}</td>
+            <td><strong>{{ v.ANUNCIO_TITULO }}</strong></td>
+            <td>
+              {{ v.COMPRADOR_NOME }}
+              <button class="btn btn-ghost btn-sm" style="padding:2px 6px;font-size:11px;margin-left:4px;" onclick="document.getElementById('comp-venda-{{ v.ID_VENDA }}').showModal()">Contato</button>
+            </td>
+            <td>{{ v.QUANTIDADE }}</td>
+            <td><strong style="color:#16a34a;">R$ {{ "%.2f"|format(v.VALOR_UNIT * v.QUANTIDADE) }}</strong></td>
+            <td style="white-space:nowrap;color:#64748b;">{{ v.DATA_HORA[:10] }}</td>
+            <td>
+              {% if v.ID_VENDA in avaliadas_ids %}
+                <span class="chip chip-green">Avaliado</span>
+              {% else %}
+                <button class="btn btn-ghost btn-sm" onclick="document.getElementById('avaliar-vend-{{ v.ID_VENDA }}').showModal()">Avaliar comprador</button>
+              {% endif %}
+            </td>
+          </tr>
+
+          {# Modal — Dados do Comprador na Venda #}
+          <dialog id="comp-venda-{{ v.ID_VENDA }}">
+            <div class="dialog-header">
+              <h3>Dados do Comprador</h3>
+              <button class="dialog-close" onclick="this.closest('dialog').close()">×</button>
+            </div>
+            <div class="dialog-body">
+              <div class="dialog-info">
+                <p>Produto: <strong>{{ v.ANUNCIO_TITULO }}</strong> ({{ v.QUANTIDADE }}x)</p>
+                <p>Nome: <strong>{{ comp_v.get('NOME', v.COMPRADOR_NOME) }}</strong></p>
+                <p>E-mail: <strong>{{ comp_v.get('EMAIL', '—') }}</strong></p>
+                <p>Telefone(s): <strong>{{ comp_v.get('TELEFONES', []) | join(', ') or 'Não informado' }}</strong></p>
+                <p>Endereço: <strong>{{ comp_v.get('RUA', '—') }}</strong></p>
+                <p>Cidade/UF: <strong>{{ comp_v.get('CIDADE', '—') }} / {{ comp_v.get('ESTADO', '—') }} — CEP {{ comp_v.get('CEP', '—') }}</strong></p>
+              </div>
+            </div>
+            <div class="dialog-footer">
+              <button type="button" class="btn btn-primary btn-sm" onclick="this.closest('dialog').close()">Fechar</button>
+            </div>
+          </dialog>
+
+          {# Modal — Avaliar Comprador #}
+          {% if v.ID_VENDA not in avaliadas_ids %}
+          <dialog id="avaliar-vend-{{ v.ID_VENDA }}">
+            <div class="dialog-header">
+              <h3>Avaliar Comprador</h3>
+              <button class="dialog-close" onclick="this.closest('dialog').close()">×</button>
+            </div>
+            <form action="/avaliacoes" method="post">
+              <input type="hidden" name="id_venda" value="{{ v.ID_VENDA }}">
+              <div class="dialog-body">
+                <div class="dialog-info">
+                  <p>Produto: <strong>{{ v.ANUNCIO_TITULO }}</strong></p>
+                  <p>Comprador: <strong>{{ v.COMPRADOR_NOME }}</strong></p>
+                </div>
+                <div class="form-group">
+                  <label>Nota (1 a 5)</label>
+                  <input type="number" step="0.5" min="1" max="5" name="nota" value="5" required>
+                </div>
+                <div class="form-group">
+                  <label>Comentário</label>
+                  <input name="comentario" placeholder="Conte como foi negociar com este comprador...">
+                </div>
+              </div>
+              <div class="dialog-footer">
+                <button type="button" class="btn btn-ghost btn-sm" onclick="this.closest('dialog').close()">Cancelar</button>
+                <button type="submit" class="btn btn-primary btn-sm">Publicar Avaliação</button>
               </div>
             </form>
           </dialog>
