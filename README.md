@@ -1,1 +1,0 @@
-*This is a repository containing the project for the Database 1 course at EACH/USP.*
