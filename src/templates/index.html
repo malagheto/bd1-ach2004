@@ -2,177 +2,1453 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <title>Marketplace — Projeto Banco de Dados 1</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MarketHub</title>
   <style>
-    body { font-family: Arial, sans-serif; margin: 20px; background: #f7f7f9; color: #222; }
-    h1, h2, h3 { margin-top: 24px; }
-    .card { background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 16px; margin-bottom: 18px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
-    label { display: block; font-size: 12px; font-weight: bold; margin-top: 8px; }
-    input, select { width: 100%; padding: 6px; margin-top: 3px; box-sizing: border-box; }
-    button { margin-top: 12px; padding: 8px 14px; background: #1f5fa8; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
-    button.danger { background: #b3261e; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
-    th, td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; }
-    th { background: #eef2f7; }
-    .flash { background: #e3f2fd; border-left: 4px solid #1f5fa8; padding: 10px; margin-bottom: 16px; }
+    /* ── Reset & Base ── */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f1f5f9;
+      color: #1e293b;
+      line-height: 1.5;
+    }
+
+    /* ── Navbar ── */
+    .navbar {
+      background: #0f172a;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 0 24px;
+      position: sticky;
+      top: 0;
+      z-index: 200;
+      box-shadow: 0 1px 8px rgba(0,0,0,.3);
+    }
+    .brand {
+      font-size: 22px;
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: -0.5px;
+      white-space: nowrap;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .brand span { color: #3b82f6; }
+
+    .search-form {
+      flex: 1;
+      display: flex;
+      max-width: 560px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1.5px solid #334155;
+      transition: border-color .15s;
+    }
+    .search-form:focus-within { border-color: #3b82f6; }
+    .search-cat {
+      padding: 0 10px;
+      border: none;
+      border-right: 1.5px solid #334155;
+      background: #1e293b;
+      color: #94a3b8;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .search-cat:focus { outline: none; }
+    .search-input {
+      flex: 1;
+      padding: 0 14px;
+      border: none;
+      background: #1e293b;
+      color: #fff;
+      font-size: 14px;
+      min-width: 0;
+    }
+    .search-input::placeholder { color: #64748b; }
+    .search-input:focus { outline: none; }
+    .search-btn {
+      padding: 0 18px;
+      background: #3b82f6;
+      color: #fff;
+      border: none;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s;
+      white-space: nowrap;
+    }
+    .search-btn:hover { background: #2563eb; }
+
+    .navbar-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .nav-btn {
+      background: none;
+      border: 1.5px solid #334155;
+      color: #cbd5e1;
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color .15s, color .15s;
+      white-space: nowrap;
+    }
+    .nav-btn:hover { border-color: #3b82f6; color: #3b82f6; }
+    .nav-btn.active { border-color: #3b82f6; color: #3b82f6; background: rgba(59,130,246,.08); }
+    .nav-btn.accent {
+      background: #3b82f6;
+      border-color: #3b82f6;
+      color: #fff;
+    }
+    .nav-btn.accent:hover { background: #2563eb; }
+
+    .user-menu { position: relative; }
+    .user-trigger {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: none;
+      border: 1.5px solid #334155;
+      border-radius: 8px;
+      padding: 6px 12px;
+      color: #cbd5e1;
+      cursor: pointer;
+      font-size: 13px;
+      transition: border-color .15s;
+    }
+    .user-trigger:hover { border-color: #64748b; }
+    .avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #2563eb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .user-dropdown {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0,0,0,.12);
+      min-width: 180px;
+      overflow: hidden;
+      z-index: 300;
+    }
+    .user-dropdown.open { display: block; }
+    .dropdown-header { padding: 14px 16px; border-bottom: 1px solid #f1f5f9; }
+    .dropdown-name { font-weight: 700; font-size: 14px; color: #1e293b; }
+    .dropdown-email { font-size: 12px; color: #64748b; }
+    .dropdown-item {
+      display: block;
+      width: 100%;
+      padding: 10px 16px;
+      text-align: left;
+      background: none;
+      border: none;
+      font-size: 14px;
+      color: #374151;
+      cursor: pointer;
+    }
+    .dropdown-item:hover { background: #f8fafc; }
+    .dropdown-item.danger { color: #dc2626; }
+    .dropdown-item.danger:hover { background: #fef2f2; }
+    .badge-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #ef4444;
+      color: #fff;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      margin-left: 2px;
+    }
+
+    /* ── Flash messages ── */
+    .flash-container { padding: 12px 24px 0; }
+    .flash {
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      margin-bottom: 8px;
+      border: 1px solid;
+    }
+    .flash-success { background: #f0fdf4; color: #16a34a; border-color: #bbf7d0; }
+    .flash-error   { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+
+    /* ── Tab bar ── */
+    .tab-bar {
+      background: #fff;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      padding: 0 24px;
+      overflow-x: auto;
+      position: sticky;
+      top: 60px;
+      z-index: 100;
+    }
+    .tab-btn {
+      padding: 14px 18px;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      font-size: 14px;
+      font-weight: 600;
+      color: #64748b;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color .15s, border-color .15s;
+    }
+    .tab-btn:hover { color: #1e293b; }
+    .tab-btn.active { color: #2563eb; border-bottom-color: #2563eb; }
+
+    /* ── Layout ── */
+    .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* ── Cards ── */
+    .card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 20px 24px;
+      margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    /* ── Forms ── */
+    .form-group { margin-bottom: 14px; }
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #374151;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-bottom: 5px;
+    }
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 7px;
+      font-size: 14px;
+      color: #1e293b;
+      background: #fff;
+      transition: border-color .15s;
+    }
+    .form-group input:focus,
+    .form-group select:focus {
+      outline: none;
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59,130,246,.1);
+    }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 20px;
+      border: none;
+      border-radius: 7px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s, transform .1s, opacity .15s;
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn-primary   { background: #2563eb; color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-success   { background: #16a34a; color: #fff; }
+    .btn-success:hover { background: #15803d; }
+    .btn-outline   { background: transparent; border: 1.5px solid #2563eb; color: #2563eb; }
+    .btn-outline:hover { background: #eff6ff; }
+    .btn-danger    { background: #dc2626; color: #fff; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-ghost     { background: transparent; border: 1.5px solid #e2e8f0; color: #374151; }
+    .btn-ghost:hover { background: #f8fafc; }
+    .btn-sm        { padding: 6px 14px; font-size: 13px; }
+    .btn-block     { width: 100%; margin-top: 6px; }
+
+    /* ── Listing cards grid ── */
+    .listings-header {
+      font-size: 14px;
+      color: #64748b;
+      margin-bottom: 16px;
+    }
+    .listings-header strong { color: #1e293b; }
+    .listings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    .listing-card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      overflow: hidden;
+      transition: box-shadow .2s, transform .2s;
+    }
+    .listing-card:hover {
+      box-shadow: 0 4px 20px rgba(0,0,0,.1);
+      transform: translateY(-2px);
+    }
+    .card-thumb {
+      height: 150px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 40px;
+      font-weight: 800;
+      position: relative;
+    }
+    .card-thumb-letter {
+      font-size: 48px;
+      font-weight: 900;
+      opacity: .25;
+      text-transform: uppercase;
+    }
+    .cat-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .own-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.9);
+      color: #64748b;
+      border: 1px solid #e2e8f0;
+    }
+    .card-body { padding: 14px; }
+    .card-price {
+      font-size: 20px;
+      font-weight: 800;
+      color: #16a34a;
+      margin-bottom: 4px;
+    }
+    .card-title-text {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1e293b;
+      margin-bottom: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .card-meta { font-size: 12px; color: #64748b; margin-bottom: 2px; }
+    .card-rating { color: #f59e0b; font-weight: 600; }
+    .card-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 12px;
+    }
+
+    /* ── Filter bar ── */
+    .filter-bar {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 14px 20px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: flex-end;
+    }
+    .filter-bar .form-group { margin: 0; }
+    .filter-bar label { font-size: 11px; }
+    .filter-bar input, .filter-bar select { padding: 7px 10px; font-size: 13px; }
+
+    /* ── Tables ── */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead th {
+      background: #f8fafc;
+      color: #64748b;
+      font-weight: 700;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid #e2e8f0;
+      white-space: nowrap;
+    }
+    tbody td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; color: #374151; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #f8fafc; }
+    .empty-row td { color: #94a3b8; font-style: italic; text-align: center; padding: 24px; }
+
+    /* ── Stats cards ── */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .stat-card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 16px 20px;
+    }
+    .stat-label { font-size: 12px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 6px; }
+    .stat-value { font-size: 24px; font-weight: 800; color: #1e293b; }
+    .stat-sub   { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+
+    /* ── Dashboard sections ── */
+    .section-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #1e293b;
+      margin: 24px 0 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .section-desc { font-size: 13px; color: #64748b; margin-bottom: 12px; }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+    @media (max-width: 800px) {
+      .two-col, .three-col, .form-row, .form-row-3 { grid-template-columns: 1fr; }
+    }
+
+    /* ── Period config ── */
+    .period-bar {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 14px 20px;
+      margin-bottom: 20px;
+    }
+    .period-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+    }
+    .period-toggle-title { font-size: 14px; font-weight: 600; color: #1e293b; }
+    .period-toggle-hint { font-size: 12px; color: #64748b; }
+    .period-body { margin-top: 14px; display: none; }
+    .period-body.open { display: block; }
+    .period-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 10px;
+      align-items: flex-end;
+    }
+    .period-grid .form-group { margin: 0; }
+    .period-grid label { font-size: 11px; }
+    .period-grid input, .period-grid select { padding: 7px 10px; font-size: 13px; }
+
+    /* ── Dialogs / Modals ── */
+    dialog {
+      border: none;
+      border-radius: 12px;
+      padding: 0;
+      max-width: 440px;
+      width: 92%;
+      box-shadow: 0 20px 60px rgba(0,0,0,.25);
+    }
+    dialog::backdrop { background: rgba(15,23,42,.6); backdrop-filter: blur(2px); }
+    .dialog-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 22px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .dialog-header h3 { font-size: 16px; font-weight: 700; color: #1e293b; }
+    .dialog-close {
+      background: none;
+      border: none;
+      font-size: 20px;
+      color: #94a3b8;
+      cursor: pointer;
+      line-height: 1;
+      padding: 2px 6px;
+    }
+    .dialog-close:hover { color: #374151; }
+    .dialog-body { padding: 22px; }
+    .dialog-footer {
+      padding: 14px 22px;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .dialog-info { margin-bottom: 14px; }
+    .dialog-info p { font-size: 14px; color: #374151; margin-bottom: 4px; }
+    .dialog-info strong { color: #1e293b; }
+
+    /* ── Misc ── */
+    .sep { border: none; border-top: 1px solid #e2e8f0; margin: 20px 0; }
+    .text-muted { font-size: 13px; color: #94a3b8; }
+    .rep-stars { color: #f59e0b; }
+    .chip {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .chip-blue   { background: #dbeafe; color: #2563eb; }
+    .chip-green  { background: #dcfce7; color: #16a34a; }
+    .chip-orange { background: #ffedd5; color: #f97316; }
+    .chip-gray   { background: #f1f5f9; color: #64748b; }
+    .chip-yellow { background: #fef9c3; color: #ca8a04; }
+    .highlight-row { background: #eff6ff !important; font-weight: 600; }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      padding: 32px 24px;
+      color: #94a3b8;
+      font-size: 12px;
+    }
+    footer a { color: #94a3b8; text-decoration: underline; cursor: pointer; }
   </style>
 </head>
 <body>
 
-<h1>Marketplace Relacional — Protótipo BD1</h1>
+{# ─────── HELPERS ─────── #}
+{% set cat_color = {
+  'Eletrônicos': {'bg': 'linear-gradient(135deg,#dbeafe,#bfdbfe)', 'text': '#1d4ed8'},
+  'Móveis':      {'bg': 'linear-gradient(135deg,#dcfce7,#bbf7d0)', 'text': '#15803d'},
+  'Esportes':    {'bg': 'linear-gradient(135deg,#ffedd5,#fed7aa)', 'text': '#c2410c'},
+} %}
 
-{% with messages = get_flashed_messages() %}
-  {% if messages %}
-    {% for msg in messages %}
-      <div class="flash">{{ msg }}</div>
-    {% endfor %}
-  {% endif %}
-{% endwith %}
+{% macro cat_style(nome) %}
+  {% set c = cat_color.get(nome, {'bg': 'linear-gradient(135deg,#ede9fe,#ddd6fe)', 'text': '#6d28d9'}) %}
+  style="background: {{ c.bg }}; color: {{ c.text }};"
+{% endmacro %}
 
-<form action="/reset" method="post" style="margin-bottom: 16px;">
-  <button type="submit" class="danger">Resetar / Repovoar Banco SQLite</button>
-</form>
-
-<h2>1. Operações Transacionais (Inserção no Banco)</h2>
-<div class="grid">
-  <div class="card">
-    <h3>Publicar Anúncio (Vendedor)</h3>
-    <form action="/anuncios" method="post">
-      <label>Vendedor</label>
-      <select name="cpf_vend">
-        {% for u in usuarios %}<option value="{{ u.CPF }}">{{ u.NOME }} ({{ u.CPF }})</option>{% endfor %}
-      </select>
-      <label>Categoria</label>
-      <select name="cod_cat">
-        {% for c in categorias %}<option value="{{ c.CODIGO }}">{{ c.NOME }}</option>{% endfor %}
-      </select>
-      <label>Título</label><input name="titulo" required placeholder="Ex: Teclado Mecânico">
-      <label>Descrição</label><input name="descricao" required placeholder="Switch Blue, RGB">
-      <label>Preço (R$)</label><input type="number" step="0.01" name="preco" required value="350.00">
-      <label>Cidade</label><input name="cidade" value="São Paulo" required>
-      <label>Região</label><input name="regiao" value="Centro" required>
-      <label>Estado</label><input name="estado" value="SP" required>
-      <label>CEP</label><input name="cep" value="01305-000" required>
-      <label>Latitude</label><input type="number" step="any" name="latitude" value="-23.5535" required>
-      <label>Longitude</label><input type="number" step="any" name="longitude" value="-46.6525" required>
-      <button type="submit">Publicar Anúncio</button>
-    </form>
-  </div>
-
-  <div class="card">
-    <h3>Fazer Oferta (Comprador)</h3>
-    <form action="/ofertas" method="post">
-      <label>Comprador</label>
-      <select name="cpf_comp">
-        {% for u in usuarios %}<option value="{{ u.CPF }}">{{ u.NOME }}</option>{% endfor %}
-      </select>
-      <label>Anúncio</label>
-      <select name="id_anuncio">
-        {% for a in anuncios %}<option value="{{ a.ID_ANUNCIO }}">#{{ a.ID_ANUNCIO }} - {{ a.TITULO }} (R$ {{ a.PRECO }})</option>{% endfor %}
-      </select>
-      <label>Valor da Oferta (R$)</label><input type="number" step="0.01" name="valor" required value="1000.00">
-      <button type="submit">Enviar Oferta</button>
-    </form>
-
-    <h3>Concluir Venda</h3>
-    <form action="/vendas" method="post">
-      <label>Comprador</label>
-      <select name="cpf_comp">
-        {% for u in usuarios %}<option value="{{ u.CPF }}">{{ u.NOME }}</option>{% endfor %}
-      </select>
-      <label>Anúncio</label>
-      <select name="id_anuncio">
-        {% for a in anuncios %}<option value="{{ a.ID_ANUNCIO }}">#{{ a.ID_ANUNCIO }} - {{ a.TITULO }} (Vend: {{ a.VENDEDOR_NOME }})</option>{% endfor %}
-      </select>
-      <label>Quantidade</label><input type="number" name="quantidade" value="1" min="1" required>
-      <label>Valor Unitário (opcional, usa preço do anúncio se vazio)</label><input type="number" step="0.01" name="valor_unit">
-      <button type="submit">Concluir Venda</button>
-    </form>
-  </div>
-
-  <div class="card">
-    <h3>Avaliação Mútua (Pós-Venda)</h3>
-    <form action="/avaliacoes" method="post">
-      <label>Venda Concluída</label>
-      <select name="id_venda">
-        {% for v in vendas %}<option value="{{ v.ID_VENDA }}">Venda #{{ v.ID_VENDA }} - {{ v.ANUNCIO_TITULO }} (Comp: {{ v.COMPRADOR_NOME }} / Vend: {{ v.VENDEDOR_NOME }})</option>{% endfor %}
-      </select>
-      <label>Quem está avaliando (Comprador ou Vendedor)</label>
-      <select name="cpf_avaliador">
-        {% for u in usuarios %}<option value="{{ u.CPF }}">{{ u.NOME }}</option>{% endfor %}
-      </select>
-      <label>Nota (1 a 5)</label><input type="number" step="0.1" min="1" max="5" name="nota" value="5.0" required>
-      <label>Comentário</label><input name="comentario" placeholder="Ótima negociação">
-      <button type="submit">Registrar Avaliação</button>
-    </form>
-  </div>
-</div>
-
-<h2>2. Parâmetros Globais de Consulta (Requisitos 1 a 11)</h2>
-<div class="card">
-  <form method="get" action="/" class="grid">
-    <div><label>Data Início</label><input type="date" name="d_ini" value="{{ filtros.d_ini }}"></div>
-    <div><label>Data Fim</label><input type="date" name="d_fim" value="{{ filtros.d_fim }}"></div>
-    <div><label>Parâmetro X (Top X)</label><input type="number" name="x" value="{{ filtros.x }}" min="1"></div>
-    <div><label>Parâmetro Y (Bottom Y)</label><input type="number" name="y" value="{{ filtros.y }}" min="1"></div>
-    <div>
-      <label>Anúncio Base (RF 2 - Semelhantes)</label>
-      <select name="id_anuncio_base">
-        {% for a in anuncios %}<option value="{{ a.ID_ANUNCIO }}" {% if a.ID_ANUNCIO == filtros.id_anuncio_base %}selected{% endif %}>#{{ a.ID_ANUNCIO }} - {{ a.TITULO }}</option>{% endfor %}
-      </select>
-    </div>
-    <div>
-      <label>Categoria (RFs 6, 7 e 9)</label>
-      <select name="cod_cat_filtro">
-        <option value="">-- Todas (RF 9 usa a 1ª por padrão) --</option>
-        {% for c in categorias %}<option value="{{ c.CODIGO }}" {% if c.CODIGO == filtros.cod_cat_filtro %}selected{% endif %}>{{ c.NOME }}</option>{% endfor %}
-      </select>
-    </div>
-    <div><label>Palavra-chave (RF 7)</label><input name="palavra" value="{{ filtros.palavra }}" placeholder="Notebook, Cadeira..."></div>
-    <div><label>Preço Mínimo (RF 7)</label><input type="number" step="0.01" name="preco_min" value="{{ filtros.preco_min }}"></div>
-    <div><label>Preço Máximo (RF 7)</label><input type="number" step="0.01" name="preco_max" value="{{ filtros.preco_max }}"></div>
-    <div><label>Raio de Distância em km (RFs 2 e 7)</label><input type="number" step="1" name="raio_km" value="{{ filtros.raio_km }}"></div>
-    <div><button type="submit">Executar Todas as Consultas</button></div>
-  </form>
-</div>
-
-{% macro render_table(rows) %}
-  {% if rows %}
-    <table>
-      <thead><tr>{% for col in rows[0].keys() %}<th>{{ col }}</th>{% endfor %}</tr></thead>
-      <tbody>
-        {% for row in rows %}
-          <tr>{% for val in row.values() %}<td>{{ val }}</td>{% endfor %}</tr>
-        {% endfor %}
-      </tbody>
-    </table>
+{% macro rep_badge(cpf) %}
+  {% set r = rep_por_vendedor.get(cpf, 0) %}
+  {% if r %}
+    <span class="rep-stars">★</span> {{ r }}
   {% else %}
-    <p><em>Nenhum registro encontrado para os parâmetros informados.</em></p>
+    <span class="text-muted">sem avaliação</span>
   {% endif %}
 {% endmacro %}
 
-<h2>3. Resultados dos Requisitos Funcionais</h2>
+{% macro render_table(rows) %}
+  {% if rows %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr>{% for col in rows[0].keys() %}<th>{{ col }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>{% for val in row.values() %}<td>{{ val }}</td>{% endfor %}</tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <table><tbody><tr class="empty-row"><td colspan="99">Nenhum registro encontrado para o período selecionado.</td></tr></tbody></table>
+  {% endif %}
+{% endmacro %}
 
-<div class="card"><h3>RF 1 — Reputação dos Vendedores (Peso Maior para Avaliações Recentes)</h3>{{ render_table(resultados.rf1) }}</div>
-<div class="card"><h3>RF 2 — Até X Anúncios Semelhantes (Mesma Categoria, Preço Próximo e Raio)</h3>{{ render_table(resultados.rf2) }}</div>
-<div class="card"><h3>RF 3 — Atividades Consolidadas por Usuário no Período</h3>{{ render_table(resultados.rf3) }}</div>
-<div class="card"><h3>RF 4 — Top X Vendedores por Categoria</h3>{{ render_table(resultados.rf4) }}</div>
-<div class="card"><h3>RF 5 — Painel de Precificação (Preço Médio por Categoria e Região)</h3>{{ render_table(resultados.rf5) }}</div>
-<div class="card">
-  <h3>RF 6 — X Vendedores Mais Bem Avaliados e Y Piores no Período</h3>
-  <strong>Mais bem avaliados (Top X):</strong>{{ render_table(resultados.rf6.melhores) }}
-  <strong>Pior avaliação (Bottom Y):</strong>{{ render_table(resultados.rf6.piores) }}
+{# ─────── NAVBAR ─────── #}
+<nav class="navbar">
+  <a class="brand" onclick="activateTab('explorar')">Market<span>Hub</span></a>
+
+  <form class="search-form" method="get" action="/" id="search-form">
+    <select class="search-cat" name="cod_cat_filtro">
+      <option value="">Todas as categorias</option>
+      {% for c in categorias %}
+        <option value="{{ c.CODIGO }}" {% if c.CODIGO == filtros.cod_cat_filtro %}selected{% endif %}>{{ c.NOME }}</option>
+      {% endfor %}
+    </select>
+    <input class="search-input" type="text" name="palavra" id="search-input" value="{{ filtros.palavra }}" placeholder="O que você procura?">
+    <input type="hidden" name="preco_min" value="{{ filtros.preco_min }}">
+    <input type="hidden" name="preco_max" value="{{ filtros.preco_max }}">
+    <input type="hidden" name="raio_km" value="{{ filtros.raio_km }}">
+    <input type="hidden" name="d_ini" value="{{ filtros.d_ini }}">
+    <input type="hidden" name="d_fim" value="{{ filtros.d_fim }}">
+    <input type="hidden" name="x" value="{{ filtros.x }}">
+    <input type="hidden" name="y" value="{{ filtros.y }}">
+    <button class="search-btn" type="submit">Buscar</button>
+  </form>
+
+  <div class="navbar-right">
+    <button class="nav-btn accent" onclick="activateTab('anunciar')">+ Anunciar</button>
+    <button class="nav-btn" id="btn-painel" onclick="activateTab('painel')">
+      Painel{% if pendentes_count > 0 %}<span class="badge-count">{{ pendentes_count }}</span>{% endif %}
+    </button>
+
+    <div class="user-menu">
+      <button class="user-trigger" id="user-trigger">
+        <div class="avatar">{{ usuario_logado.NOME[0] }}</div>
+        <span>{{ usuario_logado.NOME.split()[0] }}</span>
+        <span style="color:#475569;">&#9662;</span>
+      </button>
+      <div class="user-dropdown" id="user-dropdown">
+        <div class="dropdown-header">
+          <div class="dropdown-name">{{ usuario_logado.NOME }}</div>
+        </div>
+        <button class="dropdown-item" onclick="activateTab('compras')">Minhas Compras</button>
+        <button class="dropdown-item" onclick="activateTab('painel')">Painel do Vendedor</button>
+        <hr style="border:none;border-top:1px solid #f1f5f9;">
+        <form action="/logout" method="post">
+          <button type="submit" class="dropdown-item danger">Sair</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</nav>
+
+{# ─────── FLASH ─────── #}
+{% with messages = get_flashed_messages() %}
+  {% if messages %}
+    <div class="flash-container">
+      {% for msg in messages %}
+        <div class="flash {% if 'Erro' in msg or 'erro' in msg %}flash-error{% else %}flash-success{% endif %}">{{ msg }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+{# ─────── TAB BAR ─────── #}
+<div class="tab-bar">
+  <button class="tab-btn active" data-tab="explorar">Explorar</button>
+  <button class="tab-btn" data-tab="anunciar">Anunciar</button>
+  <button class="tab-btn" data-tab="compras">Minhas Compras</button>
+  <button class="tab-btn" data-tab="painel">Painel</button>
 </div>
-<div class="card"><h3>RF 7 — Busca Filtrada de Anúncios</h3>{{ render_table(resultados.rf7) }}</div>
-<div class="card"><h3>RF 8 — Resultados de Vendas por Categoria no Período</h3>{{ render_table(resultados.rf8) }}</div>
-<div class="card"><h3>RF 9 — Total de Vendas por Vendedor na Categoria Selecionada</h3>{{ render_table(resultados.rf9) }}</div>
-<div class="card"><h3>RF 10 — Compras e Gastos por Cliente e Categoria no Período</h3>{{ render_table(resultados.rf10) }}</div>
-<div class="card">
-  <h3>RF 11 — X Produtos Mais Vendidos e Y Menos Vendidos por Categoria</h3>
-  <strong>Mais vendidos (Top X):</strong>{{ render_table(resultados.rf11.mais_vendidos) }}
-  <strong>Menos vendidos (Bottom Y):</strong>{{ render_table(resultados.rf11.menos_vendidos) }}
+
+<div class="container">
+
+{# ═══════════════════════════════════════════════════════════════
+   TAB — EXPLORAR
+═══════════════════════════════════════════════════════════════ #}
+<div id="explorar" class="tab-pane active">
+
+  {# Filtros de busca #}
+  <div class="filter-bar">
+    <div class="form-group">
+      <label>Preço mínimo (R$)</label>
+      <input type="number" id="f-preco-min" value="{{ filtros.preco_min }}" step="1" style="width:120px;">
+    </div>
+    <div class="form-group">
+      <label>Preço máximo (R$)</label>
+      <input type="number" id="f-preco-max" value="{{ filtros.preco_max }}" step="1" style="width:120px;">
+    </div>
+    <div class="form-group">
+      <label>Raio de distância (km)</label>
+      <input type="number" id="f-raio" value="{{ filtros.raio_km }}" step="10" style="width:110px;">
+    </div>
+    <button class="btn btn-outline btn-sm" onclick="aplicarFiltros()">Filtrar</button>
+    {% if filtros.palavra or filtros.cod_cat_filtro or filtros.preco_min > 0 %}
+      <a class="btn btn-ghost btn-sm" href="/">Limpar filtros</a>
+    {% endif %}
+  </div>
+
+  {# Resultados #}
+  {% set resultados_busca = resultados.rf7 %}
+  <div class="listings-header">
+    {% if filtros.palavra %}
+      <strong>{{ resultados_busca | length }}</strong> resultado(s) para "<strong>{{ filtros.palavra }}</strong>"
+    {% else %}
+      <strong>{{ resultados_busca | length }}</strong> anúncio(s) disponíve{{ 'is' if resultados_busca|length != 1 else 'l' }}
+    {% endif %}
+  </div>
+
+  {% if resultados_busca %}
+  <div class="listings-grid">
+    {% for a in resultados_busca %}
+      {% set cc = cat_color.get(a.CATEGORIA, {'bg': 'linear-gradient(135deg,#ede9fe,#ddd6fe)', 'text': '#6d28d9'}) %}
+      <div class="listing-card">
+        <div class="card-thumb" style="background: {{ cc.bg }};">
+          <span class="cat-badge" style="background: {{ cc.bg }}; color: {{ cc.text }}; border: 1px solid {{ cc.text }}33;">{{ a.CATEGORIA }}</span>
+          <span class="card-thumb-letter" style="color: {{ cc.text }};">{{ a.CATEGORIA[0] }}</span>
+          {% if a.ID_ANUNCIO in (meus_anuncios | map(attribute='ID_ANUNCIO') | list) %}
+            <span class="own-badge">Seu anúncio</span>
+          {% endif %}
+        </div>
+        <div class="card-body">
+          <div class="card-price">R$ {{ "%.2f"|format(a.PRECO) }}</div>
+          <div class="card-title-text" title="{{ a.TITULO }}">{{ a.TITULO }}</div>
+          <div class="card-meta"><span class="rep-stars">★</span> {{ rep_por_nome.get(a.VENDEDOR, '—') if rep_por_nome.get(a.VENDEDOR) else '—' }} &nbsp;·&nbsp; {{ a.VENDEDOR }}</div>
+          <div class="card-meta">{{ a.CIDADE }} &nbsp;·&nbsp; {{ a.DISTANCIA_KM }} km</div>
+          {% set is_mine = a.ID_ANUNCIO in (meus_anuncios | map(attribute='ID_ANUNCIO') | list) %}
+          {% if not is_mine %}
+          <div class="card-actions">
+            <button class="btn btn-outline btn-sm" onclick="document.getElementById('oferta-{{ a.ID_ANUNCIO }}').showModal()">Oferta</button>
+            <button class="btn btn-success btn-sm" onclick="document.getElementById('comprar-{{ a.ID_ANUNCIO }}').showModal()">Comprar</button>
+          </div>
+          {% else %}
+          <div style="margin-top:10px;">
+            <span class="chip chip-gray">Publicado por você</span>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      {# Modal — Fazer Oferta #}
+      {% if not is_mine %}
+      <dialog id="oferta-{{ a.ID_ANUNCIO }}">
+        <div class="dialog-header">
+          <h3>Fazer Oferta</h3>
+          <button class="dialog-close" onclick="this.closest('dialog').close()">×</button>
+        </div>
+        <form action="/ofertas" method="post">
+          <input type="hidden" name="cpf_comp" value="{{ usuario_logado.CPF }}">
+          <input type="hidden" name="id_anuncio" value="{{ a.ID_ANUNCIO }}">
+          <div class="dialog-body">
+            <div class="dialog-info">
+              <p><strong>{{ a.TITULO }}</strong></p>
+              <p>Vendedor: {{ a.VENDEDOR }} &nbsp; <span class="rep-stars">★</span> {{ rep_por_nome.get(a.VENDEDOR) or '—' }}</p>
+              <p>Preço anunciado: <strong style="color:#16a34a;">R$ {{ "%.2f"|format(a.PRECO) }}</strong></p>
+            </div>
+            <div class="form-group">
+              <label>Sua oferta (R$)</label>
+              <input type="number" step="0.01" name="valor" value="{{ a.PRECO }}" required>
+            </div>
+          </div>
+          <div class="dialog-footer">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="this.closest('dialog').close()">Cancelar</button>
+            <button type="submit" class="btn btn-primary btn-sm">Enviar Oferta</button>
+          </div>
+        </form>
+      </dialog>
+
+      {# Modal — Comprar Agora #}
+      <dialog id="comprar-{{ a.ID_ANUNCIO }}">
+        <div class="dialog-header">
+          <h3>Confirmar Compra</h3>
+          <button class="dialog-close" onclick="this.closest('dialog').close()">×</button>
+        </div>
+        <form action="/vendas" method="post">
+          <input type="hidden" name="cpf_comp" value="{{ usuario_logado.CPF }}">
+          <input type="hidden" name="id_anuncio" value="{{ a.ID_ANUNCIO }}">
+          <div class="dialog-body">
+            <div class="dialog-info">
+              <p><strong>{{ a.TITULO }}</strong></p>
+              <p>Vendedor: {{ a.VENDEDOR }}</p>
+              <p>Preço unitário: <strong style="color:#16a34a;">R$ {{ "%.2f"|format(a.PRECO) }}</strong></p>
+            </div>
+            <div class="form-group">
+              <label>Quantidade</label>
+              <input type="number" name="quantidade" value="1" min="1" required>
+            </div>
+          </div>
+          <div class="dialog-footer">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="this.closest('dialog').close()">Cancelar</button>
+            <button type="submit" class="btn btn-success btn-sm">Comprar Agora</button>
+          </div>
+        </form>
+      </dialog>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% else %}
+    <div style="text-align:center;padding:60px 0;color:#94a3b8;">
+      <div style="font-size:48px;margin-bottom:12px;">&#128269;</div>
+      <div style="font-size:16px;font-weight:600;">Nenhum anúncio encontrado</div>
+      <div style="font-size:14px;margin-top:4px;">Tente ajustar os filtros ou <a href="/" style="color:#2563eb;">limpe a busca</a></div>
+    </div>
+  {% endif %}
 </div>
+
+
+{# ═══════════════════════════════════════════════════════════════
+   TAB — ANUNCIAR
+═══════════════════════════════════════════════════════════════ #}
+<div id="anunciar" class="tab-pane">
+  <div class="two-col" style="align-items:start;">
+
+    {# Formulário de publicação #}
+    <div class="card">
+      <div class="card-title">Publicar Anúncio</div>
+      <form action="/anuncios" method="post">
+        <input type="hidden" name="cpf_vend" value="{{ usuario_logado.CPF }}">
+        <div class="form-group">
+          <label>Categoria</label>
+          <select name="cod_cat">
+            {% for c in categorias %}<option value="{{ c.CODIGO }}">{{ c.NOME }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Título do anúncio</label>
+          <input name="titulo" required placeholder="Ex: Notebook Dell i7 — ótimo estado">
+        </div>
+        <div class="form-group">
+          <label>Descrição</label>
+          <input name="descricao" required placeholder="Detalhe o produto: especificações, estado...">
+        </div>
+        <div class="form-group">
+          <label>Preço (R$)</label>
+          <input type="number" step="0.01" name="preco" required value="350.00">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Cidade</label>
+            <input name="cidade" value="São Paulo" required>
+          </div>
+          <div class="form-group">
+            <label>Estado</label>
+            <input name="estado" value="SP" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Região</label>
+            <input name="regiao" value="Centro" required>
+          </div>
+          <div class="form-group">
+            <label>CEP</label>
+            <input name="cep" value="01305-000" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Latitude</label>
+            <input type="number" step="any" name="latitude" value="-23.5535" required>
+          </div>
+          <div class="form-group">
+            <label>Longitude</label>
+            <input type="number" step="any" name="longitude" value="-46.6525" required>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Publicar Anúncio</button>
+      </form>
+    </div>
+
+    {# Referência de preços do mercado (RF5) #}
+    <div class="card">
+      <div class="card-title">Referência de Preços do Mercado</div>
+      <p class="section-desc">Preços praticados por categoria e região — use como referência para precificar seu produto.</p>
+      {% if resultados.rf5 %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Categoria</th><th>Estado</th><th>Região</th><th>Anúncios</th><th>Mínimo</th><th>Médio</th><th>Máximo</th></tr>
+            </thead>
+            <tbody>
+              {% for r in resultados.rf5 %}
+              <tr>
+                <td>{{ r.CATEGORIA }}</td>
+                <td>{{ r.ESTADO }}</td>
+                <td>{{ r.REGIAO }}</td>
+                <td>{{ r.QTD_ANUNCIOS }}</td>
+                <td style="color:#16a34a;font-weight:600;">R$ {{ r.PRECO_MINIMO }}</td>
+                <td><strong>R$ {{ r.PRECO_MEDIO }}</strong></td>
+                <td>R$ {{ r.PRECO_MAXIMO }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-muted">Sem dados de referência no momento.</p>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+
+
+{# ═══════════════════════════════════════════════════════════════
+   TAB — MINHAS COMPRAS
+═══════════════════════════════════════════════════════════════ #}
+<div id="compras" class="tab-pane">
+
+  {# Resumo #}
+  {% set minha_rf10 = resultados.rf10 | selectattr("CPF_CLIENTE", "equalto", usuario_logado.CPF) | list %}
+  {% set total_gasto = minha_rf10 | sum(attribute="VALOR_GASTO") %}
+  {% set total_itens  = minhas_compras | sum(attribute="QUANTIDADE") %}
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Compras realizadas</div>
+      <div class="stat-value">{{ minhas_compras | length }}</div>
+      <div class="stat-sub">pedidos concluídos</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total gasto</div>
+      <div class="stat-value" style="color:#2563eb;">R$ {{ "%.2f"|format(total_gasto) }}</div>
+      <div class="stat-sub">no período selecionado</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Ofertas enviadas</div>
+      <div class="stat-value">{{ minhas_ofertas_env | length }}</div>
+      <div class="stat-sub">{{ minhas_ofertas_env | selectattr("STATUS", "equalto", "PENDENTE") | list | length }} pendente(s)</div>
+    </div>
+  </div>
+
+  {# Histórico de compras #}
+  <div class="card">
+    <div class="card-title">Histórico de Compras</div>
+    {% if minhas_compras %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>#</th><th>Produto</th><th>Vendedor</th><th>Qtd</th><th>Valor Unit.</th><th>Total</th><th>Data</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for v in minhas_compras %}
+            <tr>
+              <td>{{ v.ID_VENDA }}</td>
+              <td><strong>{{ v.ANUNCIO_TITULO }}</strong></td>
+              <td>{{ v.VENDEDOR_NOME }}</td>
+              <td>{{ v.QUANTIDADE }}</td>
+              <td>R$ {{ "%.2f"|format(v.VALOR_UNIT) }}</td>
+              <td><strong style="color:#16a34a;">R$ {{ "%.2f"|format(v.VALOR_UNIT * v.QUANTIDADE) }}</strong></td>
+              <td style="white-space:nowrap;color:#64748b;">{{ v.DATA_HORA[:10] }}</td>
+              <td><button class="btn btn-ghost btn-sm" onclick="document.getElementById('avaliar-{{ v.ID_VENDA }}').showModal()">Avaliar</button></td>
+            </tr>
+
+            {# Modal — Avaliar #}
+            <dialog id="avaliar-{{ v.ID_VENDA }}">
+              <div class="dialog-header">
+                <h3>Avaliar Compra</h3>
+                <button class="dialog-close" onclick="this.closest('dialog').close()">×</button>
+              </div>
+              <form action="/avaliacoes" method="post">
+                <input type="hidden" name="id_venda" value="{{ v.ID_VENDA }}">
+                <input type="hidden" name="cpf_avaliador" value="{{ usuario_logado.CPF }}">
+                <div class="dialog-body">
+                  <div class="dialog-info">
+                    <p>Produto: <strong>{{ v.ANUNCIO_TITULO }}</strong></p>
+                    <p>Vendedor: <strong>{{ v.VENDEDOR_NOME }}</strong></p>
+                  </div>
+                  <div class="form-group">
+                    <label>Nota (1 a 5)</label>
+                    <input type="number" step="0.5" min="1" max="5" name="nota" value="5" required>
+                  </div>
+                  <div class="form-group">
+                    <label>Comentário</label>
+                    <input name="comentario" placeholder="Conte sua experiência com o vendedor...">
+                  </div>
+                </div>
+                <div class="dialog-footer">
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="this.closest('dialog').close()">Cancelar</button>
+                  <button type="submit" class="btn btn-primary btn-sm">Publicar Avaliação</button>
+                </div>
+              </form>
+            </dialog>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="text-muted">Você ainda não realizou nenhuma compra.</p>
+    {% endif %}
+  </div>
+
+  {# Gastos por categoria (RF10 filtrado) #}
+  {% if minha_rf10 %}
+  <div class="card">
+    <div class="card-title">Gastos por Categoria</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Categoria</th><th>Produtos comprados</th><th>Valor gasto</th></tr></thead>
+        <tbody>
+          {% for r in minha_rf10 %}
+          <tr>
+            <td>{{ r.CATEGORIA }}</td>
+            <td>{{ r.TOTAL_PRODUTOS_COMPRADOS }}</td>
+            <td><strong style="color:#16a34a;">R$ {{ "%.2f"|format(r.VALOR_GASTO) }}</strong></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  {# Ofertas enviadas #}
+  {% if minhas_ofertas_env %}
+  <div class="card">
+    <div class="card-title">Ofertas Enviadas</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Produto</th><th>Valor Ofertado</th><th>Status</th><th>Data</th></tr></thead>
+        <tbody>
+          {% for o in minhas_ofertas_env %}
+          <tr>
+            <td>{{ o.ID_OFERTA }}</td>
+            <td>{{ o.ANUNCIO_TITULO }}</td>
+            <td>R$ {{ "%.2f"|format(o.VALOR) }}</td>
+            <td>
+              {% if o.STATUS == 'PENDENTE' %}<span class="chip chip-yellow">Pendente</span>
+              {% elif o.STATUS == 'ACEITA' %}<span class="chip chip-green">Aceita</span>
+              {% else %}<span class="chip chip-gray">Recusada</span>{% endif %}
+            </td>
+            <td style="color:#64748b;">{{ o.DATA_HORA[:10] }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+
+
+{# ═══════════════════════════════════════════════════════════════
+   TAB — PAINEL
+═══════════════════════════════════════════════════════════════ #}
+<div id="painel" class="tab-pane">
+
+  {# Configuração de período #}
+  <div class="period-bar">
+    <div class="period-toggle" onclick="togglePeriod()">
+      <span class="period-toggle-title">Configurações do Painel</span>
+      <span class="period-toggle-hint" id="period-hint">{{ filtros.d_ini }} até {{ filtros.d_fim }} &nbsp;·&nbsp; Destacar top {{ filtros.x }} &nbsp;·&nbsp; Clique para editar &#9660;</span>
+    </div>
+    <div class="period-body" id="period-body">
+      <form method="get" action="/" id="period-form">
+        <input type="hidden" name="palavra" value="{{ filtros.palavra }}">
+        <input type="hidden" name="preco_min" value="{{ filtros.preco_min }}">
+        <input type="hidden" name="preco_max" value="{{ filtros.preco_max }}">
+        <div class="period-grid">
+          <div class="form-group">
+            <label>Data início</label>
+            <input type="date" name="d_ini" value="{{ filtros.d_ini }}">
+          </div>
+          <div class="form-group">
+            <label>Data fim</label>
+            <input type="date" name="d_fim" value="{{ filtros.d_fim }}">
+          </div>
+          <div class="form-group">
+            <label>Destacar top X</label>
+            <input type="number" name="x" value="{{ filtros.x }}" min="1">
+          </div>
+          <div class="form-group">
+            <label>Piores Y</label>
+            <input type="number" name="y" value="{{ filtros.y }}" min="1">
+          </div>
+          <div class="form-group">
+            <label>Raio (km)</label>
+            <input type="number" name="raio_km" value="{{ filtros.raio_km }}" step="10">
+          </div>
+          <div class="form-group">
+            <label>Categoria de referência</label>
+            <select name="cod_cat_filtro">
+              <option value="">Todas</option>
+              {% for c in categorias %}<option value="{{ c.CODIGO }}" {% if c.CODIGO == filtros.cod_cat_filtro %}selected{% endif %}>{{ c.NOME }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Referência de comparação</label>
+            <select name="id_anuncio_base">
+              {% for a in anuncios %}<option value="{{ a.ID_ANUNCIO }}" {% if a.ID_ANUNCIO == filtros.id_anuncio_base %}selected{% endif %}>#{{ a.ID_ANUNCIO }} — {{ a.TITULO }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="form-group" style="display:flex;align-items:flex-end;">
+            <button type="submit" class="btn btn-primary btn-block">Atualizar</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {# ── Minha Conta ── #}
+  {% set minha_rep = resultados.rf1 | selectattr("CPF_VENDEDOR", "equalto", usuario_logado.CPF) | first %}
+  {% set meus_pedidos_vend = vendas | selectattr("CPF_VEND", "equalto", usuario_logado.CPF) | list %}
+  {% set meu_faturamento = meus_pedidos_vend | sum(attribute="VALOR_UNIT") %}
+
+  <div class="section-title">Minha Conta</div>
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Reputação</div>
+      <div class="stat-value" style="color:#f59e0b;">
+        {% if minha_rep and minha_rep.REPUTACAO_PONDERADA %}
+          ★ {{ minha_rep.REPUTACAO_PONDERADA }}
+        {% else %}
+          —
+        {% endif %}
+      </div>
+      <div class="stat-sub">{{ (minha_rep.QTD_AVALIACOES if minha_rep else 0) }} avaliações</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Vendas realizadas</div>
+      <div class="stat-value">{{ meus_pedidos_vend | length }}</div>
+      <div class="stat-sub">pedidos como vendedor</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Meus anúncios</div>
+      <div class="stat-value">{{ meus_anuncios | length }}</div>
+      <div class="stat-sub">{{ meus_anuncios | selectattr("STATUS", "equalto", "ATIVO") | list | length }} ativos</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Ofertas recebidas</div>
+      <div class="stat-value">{{ ofertas_recebidas | length }}</div>
+      <div class="stat-sub">{{ pendentes_count }} pendente(s)</div>
+    </div>
+  </div>
+
+  {# Meus anúncios + ofertas recebidas #}
+  {% if meus_anuncios %}
+  <div class="card">
+    <div class="card-title">Meus Anúncios</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Título</th><th>Categoria</th><th>Preço</th><th>Cidade</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for a in meus_anuncios %}
+          <tr>
+            <td>{{ a.ID_ANUNCIO }}</td>
+            <td><strong>{{ a.TITULO }}</strong></td>
+            <td>{{ a.CATEGORIA_NOME }}</td>
+            <td style="color:#16a34a;font-weight:600;">R$ {{ "%.2f"|format(a.PRECO) }}</td>
+            <td>{{ a.CIDADE }}</td>
+            <td><span class="chip {% if a.STATUS == 'ATIVO' %}chip-green{% else %}chip-gray{% endif %}">{{ a.STATUS }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  {# Ofertas recebidas — com opção de aceitar #}
+  {% if ofertas_recebidas %}
+  <div class="card">
+    <div class="card-title">Ofertas Recebidas</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Produto</th><th>Comprador</th><th>Valor</th><th>Status</th><th>Data</th><th></th></tr></thead>
+        <tbody>
+          {% for o in ofertas_recebidas %}
+          <tr>
+            <td>{{ o.ID_OFERTA }}</td>
+            <td>{{ o.ANUNCIO_TITULO }}</td>
+            <td>{{ o.COMPRADOR_NOME }}</td>
+            <td><strong style="color:#16a34a;">R$ {{ "%.2f"|format(o.VALOR) }}</strong></td>
+            <td>
+              {% if o.STATUS == 'PENDENTE' %}<span class="chip chip-yellow">Pendente</span>
+              {% elif o.STATUS == 'ACEITA' %}<span class="chip chip-green">Aceita</span>
+              {% else %}<span class="chip chip-gray">Recusada</span>{% endif %}
+            </td>
+            <td style="color:#64748b;">{{ o.DATA_HORA[:10] }}</td>
+            <td>
+              {% if o.STATUS == 'PENDENTE' %}
+              <button class="btn btn-success btn-sm" onclick="document.getElementById('aceitar-{{ o.ID_OFERTA }}').showModal()">Aceitar</button>
+              {% endif %}
+            </td>
+          </tr>
+
+          {# Modal — Aceitar Oferta / Concluir Venda #}
+          {% if o.STATUS == 'PENDENTE' %}
+          <dialog id="aceitar-{{ o.ID_OFERTA }}">
+            <div class="dialog-header">
+              <h3>Confirmar Venda</h3>
+              <button class="dialog-close" onclick="this.closest('dialog').close()">×</button>
+            </div>
+            <form action="/vendas" method="post">
+              <input type="hidden" name="cpf_comp" value="{{ o.CPF_COMP }}">
+              <input type="hidden" name="id_anuncio" value="{{ o.ID_ANUNCIO }}">
+              <div class="dialog-body">
+                <div class="dialog-info">
+                  <p>Produto: <strong>{{ o.ANUNCIO_TITULO }}</strong></p>
+                  <p>Comprador: <strong>{{ o.COMPRADOR_NOME }}</strong></p>
+                  <p>Oferta: <strong style="color:#16a34a;">R$ {{ "%.2f"|format(o.VALOR) }}</strong></p>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Quantidade</label>
+                    <input type="number" name="quantidade" value="1" min="1" required>
+                  </div>
+                  <div class="form-group">
+                    <label>Valor unitário (R$)</label>
+                    <input type="number" step="0.01" name="valor_unit" value="{{ o.VALOR }}">
+                  </div>
+                </div>
+              </div>
+              <div class="dialog-footer">
+                <button type="button" class="btn btn-ghost btn-sm" onclick="this.closest('dialog').close()">Cancelar</button>
+                <button type="submit" class="btn btn-success btn-sm">Confirmar Venda</button>
+              </div>
+            </form>
+          </dialog>
+          {% endif %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  {# ── Desempenho de Vendas (RF9) ── #}
+  <div class="section-title">Desempenho de Vendas por Categoria</div>
+  <p class="section-desc">Ranking de vendedores na categoria selecionada durante o período.</p>
+  {% if resultados.rf9 %}
+    <div class="card" style="padding:0;">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Vendedor</th><th>Categoria</th><th>Itens vendidos</th><th>Total</th></tr></thead>
+          <tbody>
+            {% for r in resultados.rf9 %}
+            <tr {% if r.CPF_VENDEDOR == usuario_logado.CPF %}class="highlight-row"{% endif %}>
+              <td>
+                {{ r.VENDEDOR }}
+                {% if r.CPF_VENDEDOR == usuario_logado.CPF %}<span class="chip chip-blue" style="margin-left:6px;">Você</span>{% endif %}
+              </td>
+              <td>{{ r.CATEGORIA }}</td>
+              <td>{{ r.QTD_ITENS }}</td>
+              <td><strong style="color:#16a34a;">R$ {{ "%.2f"|format(r.TOTAL_VENDAS) }}</strong></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% else %}
+    <p class="text-muted">Nenhuma venda no período.</p>
+  {% endif %}
+
+  {# ── Produtos Similares (RF2) ── #}
+  <div class="section-title">Produtos Similares no Mercado</div>
+  <p class="section-desc">Anúncios da mesma categoria e faixa de preço do produto de referência selecionado — use para acompanhar a concorrência.</p>
+  {% if resultados.rf2 %}
+    <div class="listings-grid">
+      {% for a in resultados.rf2 %}
+        {% set cc = cat_color.get(a.CATEGORIA, {'bg': 'linear-gradient(135deg,#ede9fe,#ddd6fe)', 'text': '#6d28d9'}) %}
+        <div class="listing-card">
+          <div class="card-thumb" style="background: {{ cc.bg }};">
+            <span class="card-thumb-letter" style="color: {{ cc.text }};">{{ a.CATEGORIA[0] }}</span>
+          </div>
+          <div class="card-body">
+            <div class="card-price">R$ {{ "%.2f"|format(a.PRECO) }}</div>
+            <div class="card-title-text">{{ a.TITULO }}</div>
+            <div class="card-meta">{{ a.VENDEDOR }}</div>
+            <div class="card-meta">{{ a.CIDADE }} &nbsp;·&nbsp; {{ a.DISTANCIA_KM }} km</div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="text-muted">Nenhum anúncio similar encontrado com os parâmetros atuais.</p>
+  {% endif %}
+
+  <hr class="sep">
+
+  {# ── Mais Vendidos (RF11) ── #}
+  <div class="section-title">Em Alta — Mais e Menos Vendidos</div>
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title">Mais vendidos</div>
+      {{ render_table(resultados.rf11.mais_vendidos) }}
+    </div>
+    <div class="card">
+      <div class="card-title">Menos vendidos</div>
+      {{ render_table(resultados.rf11.menos_vendidos) }}
+    </div>
+  </div>
+
+  {# ── Vendas por Categoria (RF8) ── #}
+  <div class="section-title">Desempenho por Categoria</div>
+  <div class="card" style="padding:0;">{{ render_table(resultados.rf8) }}</div>
+
+  {# ── Top Vendedores (RF4) ── #}
+  <div class="section-title">Ranking de Vendedores</div>
+  <p class="section-desc">Top {{ filtros.x }} vendedores por categoria, ordenados por quantidade vendida e reputação.</p>
+  <div class="card" style="padding:0;">
+    {% if resultados.rf4 %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Pos.</th><th>Categoria</th><th>Vendedor</th><th>Itens vendidos</th><th>Reputação</th></tr></thead>
+          <tbody>
+            {% for r in resultados.rf4 %}
+            <tr {% if r.CPF_VENDEDOR == usuario_logado.CPF %}class="highlight-row"{% endif %}>
+              <td><strong>{{ r.POSICAO }}º</strong></td>
+              <td>{{ r.CATEGORIA }}</td>
+              <td>
+                {{ r.VENDEDOR }}
+                {% if r.CPF_VENDEDOR == usuario_logado.CPF %}<span class="chip chip-blue" style="margin-left:6px;">Você</span>{% endif %}
+              </td>
+              <td>{{ r.QTD_VENDIDA }}</td>
+              <td><span class="rep-stars">★</span> {{ r.REPUTACAO }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="text-muted" style="padding:16px;">Sem dados de vendas no período.</p>
+    {% endif %}
+  </div>
+
+  {# ── Melhores e Piores Avaliados (RF6) ── #}
+  <div class="section-title">Avaliações de Vendedores</div>
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title">Mais bem avaliados</div>
+      {{ render_table(resultados.rf6.melhores) }}
+    </div>
+    <div class="card">
+      <div class="card-title">Pior desempenho</div>
+      {{ render_table(resultados.rf6.piores) }}
+    </div>
+  </div>
+
+  {# ── Reputação Geral (RF1) ── #}
+  <div class="section-title">Reputação dos Vendedores</div>
+  <p class="section-desc">Avaliação ponderada — avaliações recentes têm mais peso.</p>
+  <div class="card" style="padding:0;">
+    {% if resultados.rf1 %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Vendedor</th><th>Avaliações</th><th>Reputação</th></tr></thead>
+          <tbody>
+            {% for r in resultados.rf1 %}
+            <tr {% if r.CPF_VENDEDOR == usuario_logado.CPF %}class="highlight-row"{% endif %}>
+              <td>
+                {{ r.VENDEDOR }}
+                {% if r.CPF_VENDEDOR == usuario_logado.CPF %}<span class="chip chip-blue" style="margin-left:6px;">Você</span>{% endif %}
+              </td>
+              <td>{{ r.QTD_AVALIACOES }}</td>
+              <td>
+                {% if r.REPUTACAO_PONDERADA %}
+                  <span class="rep-stars">★</span> <strong>{{ r.REPUTACAO_PONDERADA }}</strong>
+                {% else %}
+                  <span class="text-muted">sem avaliações</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="text-muted" style="padding:16px;">Sem avaliações registradas.</p>
+    {% endif %}
+  </div>
+
+  {# ── Atividade da Plataforma (RF3) ── #}
+  <div class="section-title">Atividade dos Usuários no Período</div>
+  <div class="card" style="padding:0;">{{ render_table(resultados.rf3) }}</div>
+
+</div>
+{# FIM PAINEL #}
+
+</div><!-- /.container -->
+
+<footer>
+  MarketHub &copy; 2026 &nbsp;·&nbsp;
+  <form action="/reset" method="post" style="display:inline;" onsubmit="return confirm('Recriar banco com dados iniciais?')">
+    <button type="submit" style="background:none;border:none;color:#94a3b8;text-decoration:underline;cursor:pointer;font-size:12px;">Resetar banco de dados</button>
+  </form>
+</footer>
+
+<script>
+  // ── Tab switching ──
+  var tabs   = document.querySelectorAll(".tab-btn");
+  var panes  = document.querySelectorAll(".tab-pane");
+  var navBtns = document.querySelectorAll(".nav-btn[onclick]");
+
+  function activateTab(id) {
+    tabs.forEach(function(b)  { b.classList.toggle("active", b.dataset.tab === id); });
+    panes.forEach(function(p) { p.classList.toggle("active", p.id === id); });
+  }
+
+  tabs.forEach(function(b) {
+    b.addEventListener("click", function() { activateTab(b.dataset.tab); });
+  });
+
+  // Restore tab from URL hash or search param
+  (function() {
+    var params = new URLSearchParams(window.location.search);
+    var palavra = params.get("palavra") || "";
+    if (palavra.trim() !== "") {
+      activateTab("explorar");
+    } else if (window.location.hash) {
+      var id = window.location.hash.slice(1);
+      if (document.getElementById(id)) activateTab(id);
+    }
+  })();
+
+  // ── User dropdown ──
+  var trigger  = document.getElementById("user-trigger");
+  var dropdown = document.getElementById("user-dropdown");
+  trigger.addEventListener("click", function(e) {
+    e.stopPropagation();
+    dropdown.classList.toggle("open");
+  });
+  document.addEventListener("click", function() {
+    dropdown.classList.remove("open");
+  });
+
+  // ── Period toggle ──
+  function togglePeriod() {
+    var body = document.getElementById("period-body");
+    body.classList.toggle("open");
+  }
+
+  // ── Filter bar apply ──
+  function aplicarFiltros() {
+    var form   = document.getElementById("search-form");
+    var pmin   = document.getElementById("f-preco-min").value;
+    var pmax   = document.getElementById("f-preco-max").value;
+    var raio   = document.getElementById("f-raio").value;
+    form.querySelector("[name=preco_min]").value = pmin;
+    form.querySelector("[name=preco_max]").value = pmax;
+    form.querySelector("[name=raio_km]").value   = raio;
+    form.submit();
+  }
+
+  // ── Close dialog on backdrop click ──
+  document.querySelectorAll("dialog").forEach(function(d) {
+    d.addEventListener("click", function(e) {
+      if (e.target === d) d.close();
+    });
+  });
+
+  // ── Auto-dismiss flash messages ──
+  setTimeout(function() {
+    var fc = document.querySelector(".flash-container");
+    if (fc) fc.style.transition = "opacity .5s", fc.style.opacity = "0";
+  }, 4000);
+</script>
 
 </body>
 </html>

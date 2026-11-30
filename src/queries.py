@@ -148,7 +148,7 @@ def rf4_top_vendedores_por_categoria(x: int = 3) -> list[dict]:
         WHERE V.STATUS = 'CONCLUIDA'
         GROUP BY C.CODIGO, C.NOME, U.CPF, U.NOME, R.REP
     )
-    SELECT POSICAO, CATEGORIA, VENDEDOR, QTD_VENDIDA, REPUTACAO
+    SELECT POSICAO, CATEGORIA, CPF_VENDEDOR, VENDEDOR, QTD_VENDIDA, REPUTACAO
     FROM RANKING
     WHERE POSICAO <= ?
     ORDER BY CATEGORIA ASC, POSICAO ASC;
@@ -228,6 +228,7 @@ def rf7_buscar_anuncios(
         A.PRECO,
         A.CIDADE,
         A.REGIAO,
+        A.CPF_VEND,
         U.NOME AS VENDEDOR,
         ROUND(haversine(?, ?, A.LATITUDE, A.LONGITUDE), 2) AS DISTANCIA_KM
     FROM ANUNCIO A

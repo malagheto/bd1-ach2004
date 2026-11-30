@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MarketHub — Entrar</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      background: #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #1e293b;
+    }
+    .wrapper {
+      width: 100%;
+      max-width: 420px;
+      padding: 24px;
+    }
+    .brand {
+      text-align: center;
+      font-size: 32px;
+      font-weight: 800;
+      color: #1e293b;
+      margin-bottom: 4px;
+      letter-spacing: -1px;
+    }
+    .brand span { color: #2563eb; }
+    .tagline {
+      text-align: center;
+      color: #64748b;
+      font-size: 14px;
+      margin-bottom: 28px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 32px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 8px 24px rgba(0,0,0,.06);
+    }
+    .card-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 20px;
+      color: #1e293b;
+    }
+    .form-group { margin-bottom: 16px; }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 5px;
+    }
+    input[type="email"],
+    input[type="password"] {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 14px;
+      color: #1e293b;
+      transition: border-color .15s;
+    }
+    input:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37,99,235,.1);
+    }
+    .btn-login {
+      width: 100%;
+      padding: 12px;
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 4px;
+      transition: background .15s;
+    }
+    .btn-login:hover { background: #1d4ed8; }
+    .btn-login:active { background: #1e40af; }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 24px 0 16px;
+      color: #94a3b8;
+      font-size: 12px;
+    }
+    .divider::before,
+    .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: #e2e8f0;
+    }
+
+    .demo-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+    }
+    .demo-list { display: flex; flex-direction: column; gap: 6px; }
+    .demo-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 8px;
+      background: #f8fafc;
+      cursor: pointer;
+      transition: border-color .15s, background .15s;
+      text-align: left;
+      width: 100%;
+    }
+    .demo-item:hover {
+      border-color: #93c5fd;
+      background: #eff6ff;
+    }
+    .demo-name { font-size: 14px; font-weight: 600; color: #1e293b; }
+    .demo-email { font-size: 12px; color: #64748b; margin-top: 1px; }
+    .demo-arrow { color: #93c5fd; font-size: 16px; }
+
+    .flash {
+      background: #fef2f2;
+      color: #dc2626;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      margin-bottom: 16px;
+    }
+    .note {
+      text-align: center;
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+  <div class="brand">Market<span>Hub</span></div>
+  <div class="tagline">Compre e venda com segurança</div>
+
+  <div class="card">
+    <div class="card-title">Entrar na sua conta</div>
+
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        {% for msg in messages %}
+          <div class="flash">{{ msg }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <form method="post" action="/login">
+      <div class="form-group">
+        <label for="email">E-mail</label>
+        <input type="email" id="email" name="email" placeholder="seu@email.com" required autofocus>
+      </div>
+      <div class="form-group">
+        <label for="senha">Senha</label>
+        <input type="password" id="senha" name="senha" placeholder="••••••••" required>
+      </div>
+      <button type="submit" class="btn-login">Entrar</button>
+    </form>
+
+    <div class="divider">contas disponíveis</div>
+
+    <div class="demo-label">Acesso rápido</div>
+    <div class="demo-list">
+      {% for u in usuarios %}
+      <button class="demo-item" onclick="preencherLogin('{{ u.EMAIL }}')">
+        <div>
+          <div class="demo-name">{{ u.NOME }}</div>
+          <div class="demo-email">{{ u.EMAIL }}</div>
+        </div>
+        <div class="demo-arrow">›</div>
+      </button>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div style="text-align:center;margin-top:20px;font-size:14px;color:#64748b;">
+   Não tem conta? <a href="/registro" style="color:#2563eb;font-weight:600;text-decoration:none;">Criar conta</a>
+ </div>
+ <div class="note">Plataforma de simulação — qualquer senha é aceita</div>
+</div>
+
+<script>
+  function preencherLogin(email) {
+    document.getElementById('email').value = email;
+    document.getElementById('senha').value = '123456';
+    document.getElementById('senha').focus();
+  }
+</script>
+</body>
+</html>
