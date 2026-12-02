@@ -313,10 +313,20 @@ def rf10_compras_gastos_cliente(data_inicio: str, data_fim: str) -> list[dict]:
 
 
 # RF 11: X produtos mais vendidos e Y produtos menos vendidos por categoria no período
-def rf11_mais_e_menos_vendidos_por_categoria(data_inicio: str, data_fim: str, x: int = 2, y: int = 2) -> dict:
-    base_cte = """
+def rf11_mais_e_menos_vendidos_por_categoria(
+    data_inicio: str,
+    data_fim: str,
+    x: int = 2,
+    y: int = 2,
+    cod_cat: Optional[int] = None,
+) -> dict:
+    filtro_cat = "WHERE C.CODIGO = ?" if cod_cat else ""
+    params_cat = [cod_cat] if cod_cat else []
+
+    base_cte = f"""
     WITH PRODUTOS_CAT AS (
         SELECT
+            C.CODIGO AS COD_CAT,
             C.NOME AS CATEGORIA,
             A.ID_ANUNCIO,
             A.TITULO AS PRODUTO,
@@ -324,18 +334,41 @@ def rf11_mais_e_menos_vendidos_por_categoria(data_inicio: str, data_fim: str, x:
             ROW_NUMBER() OVER (
                 PARTITION BY C.CODIGO
                 ORDER BY COALESCE(SUM(CASE WHEN V.STATUS = 'CONCLUIDA' AND date(V.DATA_HORA) BETWEEN date(?) AND date(?) THEN V.QUANTIDADE ELSE 0 END), 0) DESC, A.TITULO ASC
-            ) AS RN_MAIS,
-            ROW_NUMBER() OVER (
-                PARTITION BY C.CODIGO
-                ORDER BY COALESCE(SUM(CASE WHEN V.STATUS = 'CONCLUIDA' AND date(V.DATA_HORA) BETWEEN date(?) AND date(?) THEN V.QUANTIDADE ELSE 0 END), 0) ASC, A.TITULO ASC
-            ) AS RN_MENOS
+            ) AS RN_MAIS
         FROM ANUNCIO A
         JOIN CATEGORIA C ON C.CODIGO = A.COD_CAT
         LEFT JOIN VENDA V ON V.ID_ANUNCIO = A.ID_ANUNCIO
+        {filtro_cat}
         GROUP BY C.CODIGO, C.NOME, A.ID_ANUNCIO, A.TITULO
+    ),
+    RESTANTES AS (
+        SELECT
+            *,
+            ROW_NUMBER() OVER (
+                PARTITION BY COD_CAT
+                ORDER BY QTD_VENDIDA ASC, PRODUTO ASC
+            ) AS RN_MENOS
+        FROM PRODUTOS_CAT
+        WHERE NOT (RN_MAIS <= ? AND QTD_VENDIDA > 0)
     )
     """
-    params_base = (data_inicio, data_fim, data_inicio, data_fim, data_inicio, data_fim)
-    mais = _fetch_all(base_cte + "SELECT CATEGORIA, ID_ANUNCIO, PRODUTO, QTD_VENDIDA FROM PRODUTOS_CAT WHERE RN_MAIS <= ? ORDER BY CATEGORIA, QTD_VENDIDA DESC;", params_base + (x,))
-    menos = _fetch_all(base_cte + "SELECT CATEGORIA, ID_ANUNCIO, PRODUTO, QTD_VENDIDA FROM PRODUTOS_CAT WHERE RN_MENOS <= ? ORDER BY CATEGORIA, QTD_VENDIDA ASC;", params_base + (y,))
+    params_base = (data_inicio, data_fim, data_inicio, data_fim, *params_cat, x)
+    mais = _fetch_all(
+        base_cte + """
+        SELECT CATEGORIA, ID_ANUNCIO, PRODUTO, QTD_VENDIDA
+        FROM PRODUTOS_CAT
+        WHERE RN_MAIS <= ? AND QTD_VENDIDA > 0
+        ORDER BY QTD_VENDIDA DESC, CATEGORIA ASC, PRODUTO ASC;
+        """,
+        params_base + (x,),
+    )
+    menos = _fetch_all(
+        base_cte + """
+        SELECT CATEGORIA, ID_ANUNCIO, PRODUTO, QTD_VENDIDA
+        FROM RESTANTES
+        WHERE RN_MENOS <= ?
+        ORDER BY QTD_VENDIDA ASC, CATEGORIA ASC, PRODUTO ASC;
+        """,
+        params_base + (y,),
+    )
     return {"mais_vendidos": mais, "menos_vendidos": menos}

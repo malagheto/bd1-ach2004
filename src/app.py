@@ -143,7 +143,7 @@ def index():
     # Filtros
     d_ini          = request.args.get("d_ini") or "2026-01-01"
     d_fim          = request.args.get("d_fim") or "2026-12-31"
-    x_val          = max(1, _int_arg("x", 3))
+    x_val          = max(1, _int_arg("x", 2))
     y_val          = max(1, _int_arg("y", 2))
     cod_cat_filtro = (request.args.get("cod_cat_filtro") or "").strip()
     cod_cat_int    = int(cod_cat_filtro) if cod_cat_filtro.isdigit() else None
@@ -162,7 +162,7 @@ def index():
         "rf8":  q.rf8_vendas_por_categoria(d_ini, d_fim),
         "rf9":  q.rf9_vendas_vendedor_categoria(cod_cat_int or (categorias[0]["CODIGO"] if categorias else 1), d_ini, d_fim),
         "rf10": q.rf10_compras_gastos_cliente(d_ini, d_fim),
-        "rf11": q.rf11_mais_e_menos_vendidos_por_categoria(d_ini, d_fim, x=x_val, y=y_val),
+        "rf11": q.rf11_mais_e_menos_vendidos_por_categoria(d_ini, d_fim, x=x_val, y=y_val, cod_cat=cod_cat_int),
     }
 
     # Reputação por vendedor — lookup por CPF e por nome
@@ -389,12 +389,46 @@ def fazer_oferta():
     return redirect(_safe_next_anuncio() or url_for("index"))
 
 
+@app.route("/ofertas/<int:id_oferta>/cancelar", methods=["POST"])
+def cancelar_oferta(id_oferta: int):
+    if requer_login():
+        return redirect(url_for("login"))
+    conn = get_connection()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        oferta = conn.execute(
+            "SELECT CPF_COMP, STATUS FROM OFERTA WHERE ID_OFERTA = ?",
+            (id_oferta,),
+        ).fetchone()
+        if not oferta:
+            raise ValueError("Oferta não encontrada ou já cancelada.")
+        if oferta["CPF_COMP"] != session["cpf"]:
+            raise ValueError("Você só pode cancelar suas próprias ofertas.")
+        if oferta["STATUS"] != "PENDENTE":
+            raise ValueError("Apenas ofertas pendentes podem ser canceladas.")
+        cur = conn.execute(
+            "DELETE FROM OFERTA WHERE ID_OFERTA = ? AND CPF_COMP = ? AND STATUS = 'PENDENTE'",
+            (id_oferta, session["cpf"]),
+        )
+        if cur.rowcount != 1:
+            raise ValueError("Não foi possível cancelar esta oferta porque ela já foi processada.")
+        conn.commit()
+        flash("Oferta cancelada e removida com sucesso.")
+    except Exception as exc:
+        conn.rollback()
+        flash(f"Erro ao cancelar oferta: {exc}")
+    finally:
+        conn.close()
+    return redirect(url_for("index", _tab="compras"))
+
+
 @app.route("/ofertas/<int:id_oferta>/recusar", methods=["POST"])
 def recusar_oferta(id_oferta: int):
     if requer_login():
         return redirect(url_for("login"))
     conn = get_connection()
     try:
+        conn.execute("BEGIN IMMEDIATE")
         oferta = conn.execute(
             """SELECT O.STATUS, A.CPF_VEND
                FROM OFERTA O
@@ -403,15 +437,21 @@ def recusar_oferta(id_oferta: int):
             (id_oferta,),
         ).fetchone()
         if not oferta:
-            raise ValueError("Oferta não encontrada.")
+            raise ValueError("Oferta não encontrada ou cancelada pelo comprador.")
         if oferta["CPF_VEND"] != session["cpf"]:
             raise ValueError("Apenas o vendedor pode recusar esta oferta.")
         if oferta["STATUS"] != "PENDENTE":
             raise ValueError("Esta oferta já foi processada.")
-        conn.execute("UPDATE OFERTA SET STATUS = 'RECUSADA' WHERE ID_OFERTA = ?", (id_oferta,))
+        cur = conn.execute(
+            "UPDATE OFERTA SET STATUS = 'RECUSADA' WHERE ID_OFERTA = ? AND STATUS = 'PENDENTE'",
+            (id_oferta,),
+        )
+        if cur.rowcount != 1:
+            raise ValueError("Esta oferta não está mais disponível para recusa.")
         conn.commit()
         flash("Oferta recusada.")
     except Exception as exc:
+        conn.rollback()
         flash(f"Erro ao recusar oferta: {exc}")
     finally:
         conn.close()
@@ -425,60 +465,100 @@ def registrar_venda():
     conn = get_connection()
     id_oferta = request.form.get("id_oferta")
     try:
+        conn.execute("BEGIN IMMEDIATE")
         id_anuncio = int(request.form["id_anuncio"])
         anuncio = conn.execute(
             "SELECT CPF_VEND, PRECO, STATUS, QUANTIDADE FROM ANUNCIO WHERE ID_ANUNCIO = ?",
             (id_anuncio,),
         ).fetchone()
-        if not anuncio or anuncio["STATUS"] != "ATIVO" or anuncio["QUANTIDADE"] <= 0:
-            raise ValueError("Anúncio não disponível.")
+        if not anuncio:
+            raise ValueError("Anúncio não encontrado.")
+
         if id_oferta:
+            if not str(id_oferta).strip().isdigit():
+                raise ValueError("Oferta inválida.")
+            id_oferta_int = int(id_oferta)
             if anuncio["CPF_VEND"] != session["cpf"]:
                 raise ValueError("Apenas o vendedor pode aceitar esta oferta.")
+
             oferta = conn.execute(
-                "SELECT CPF_COMP, STATUS, VALOR, QUANTIDADE FROM OFERTA WHERE ID_OFERTA = ? AND ID_ANUNCIO = ?",
-                (int(id_oferta), id_anuncio),
+                """SELECT O.CPF_COMP, O.STATUS, O.VALOR, O.QUANTIDADE, C.CPF_COMP AS COMP_VALIDO
+                   FROM OFERTA O
+                   LEFT JOIN COMPRADOR C ON C.CPF_COMP = O.CPF_COMP
+                   WHERE O.ID_OFERTA = ? AND O.ID_ANUNCIO = ?""",
+                (id_oferta_int, id_anuncio),
             ).fetchone()
-            if not oferta or oferta["STATUS"] != "PENDENTE":
-                raise ValueError("Oferta inválida ou já processada.")
-            cpf_comp = oferta["CPF_COMP"]
+            if not oferta:
+                raise ValueError("Oferta inválida: ela não existe mais ou foi cancelada pelo comprador.")
+            if oferta["STATUS"] != "PENDENTE":
+                raise ValueError(f"Oferta inválida: status atual é '{oferta['STATUS'].lower()}'.")
+            if not oferta["COMP_VALIDO"]:
+                raise ValueError("Oferta inválida: comprador não encontrado.")
+            if oferta["CPF_COMP"] == anuncio["CPF_VEND"]:
+                raise ValueError("Oferta inválida: comprador e vendedor não podem ser iguais.")
+
+            valor_total = float(oferta["VALOR"])
             quantidade = int(oferta["QUANTIDADE"])
-            valor_unit = float(oferta["VALOR"]) / quantidade
+            if valor_total <= 0 or quantidade < 1:
+                raise ValueError("Oferta inválida: valor ou quantidade fora do permitido.")
+
+            if anuncio["STATUS"] != "ATIVO":
+                raise ValueError(f"Oferta não pode ser aceita: o anúncio está {anuncio['STATUS'].lower()}.")
+            if anuncio["QUANTIDADE"] <= 0:
+                raise ValueError("Oferta não pode ser aceita: produto sem estoque disponível.")
+            if quantidade > anuncio["QUANTIDADE"]:
+                raise ValueError(
+                    f"Oferta inválida para o estoque atual: pede {quantidade} un., mas restam {anuncio['QUANTIDADE']}."
+                )
+
+            cpf_comp = oferta["CPF_COMP"]
+            valor_unit = valor_total / quantidade
         else:
+            if anuncio["STATUS"] != "ATIVO" or anuncio["QUANTIDADE"] <= 0:
+                raise ValueError("Anúncio não disponível.")
             cpf_comp = session["cpf"]
             if anuncio["CPF_VEND"] == cpf_comp:
                 raise ValueError("Você não pode comprar o próprio anúncio.")
             valor_unit = float(anuncio["PRECO"])
             quantidade = int(request.form["quantidade"])
-
-        if quantidade < 1:
-            raise ValueError("A quantidade deve ser pelo menos 1.")
-        if quantidade > anuncio["QUANTIDADE"]:
-            raise ValueError(
-                f"Quantidade solicitada ({quantidade}) maior que a disponível ({anuncio['QUANTIDADE']})."
-            )
+            if quantidade < 1:
+                raise ValueError("A quantidade deve ser pelo menos 1.")
+            if quantidade > anuncio["QUANTIDADE"]:
+                raise ValueError(
+                    f"Quantidade solicitada ({quantidade}) maior que a disponível ({anuncio['QUANTIDADE']})."
+                )
 
         nova_qtd = anuncio["QUANTIDADE"] - quantidade
         novo_status = "VENDIDO" if nova_qtd == 0 else "ATIVO"
+
+        if id_oferta:
+            cur_oferta = conn.execute(
+                "UPDATE OFERTA SET STATUS = 'ACEITA' WHERE ID_OFERTA = ? AND ID_ANUNCIO = ? AND STATUS = 'PENDENTE'",
+                (id_oferta_int, id_anuncio),
+            )
+            if cur_oferta.rowcount != 1:
+                raise ValueError("Oferta inválida: ela foi cancelada ou já processada.")
+
+        cur_anuncio = conn.execute(
+            """UPDATE ANUNCIO
+               SET QUANTIDADE = QUANTIDADE - ?,
+                   STATUS = CASE WHEN QUANTIDADE - ? = 0 THEN 'VENDIDO' ELSE 'ATIVO' END
+               WHERE ID_ANUNCIO = ? AND STATUS = 'ATIVO' AND QUANTIDADE >= ?""",
+            (quantidade, quantidade, id_anuncio, quantidade),
+        )
+        if cur_anuncio.rowcount != 1:
+            raise ValueError("Anúncio indisponível ou estoque insuficiente no momento da confirmação.")
 
         conn.execute(
             """INSERT INTO VENDA (VALOR_UNIT, QUANTIDADE, STATUS, CPF_COMP, CPF_VEND, ID_ANUNCIO)
                VALUES (?, ?, 'CONCLUIDA', ?, ?, ?)""",
             (valor_unit, quantidade, cpf_comp, anuncio["CPF_VEND"], id_anuncio),
         )
-        conn.execute(
-            "UPDATE ANUNCIO SET QUANTIDADE = ?, STATUS = ? WHERE ID_ANUNCIO = ?",
-            (nova_qtd, novo_status, id_anuncio),
-        )
         if id_oferta:
-            conn.execute(
-                "UPDATE OFERTA SET STATUS = 'ACEITA' WHERE ID_OFERTA = ? AND ID_ANUNCIO = ?",
-                (int(id_oferta), id_anuncio),
-            )
             conn.execute(
                 """UPDATE OFERTA SET STATUS = 'RECUSADA'
                    WHERE ID_ANUNCIO = ? AND ID_OFERTA <> ? AND STATUS = 'PENDENTE' AND QUANTIDADE > ?""",
-                (id_anuncio, int(id_oferta), nova_qtd),
+                (id_anuncio, id_oferta_int, nova_qtd),
             )
         else:
             conn.execute(

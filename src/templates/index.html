@@ -1147,12 +1147,12 @@
     <div class="card-title">Ofertas Enviadas</div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>#</th><th>Produto</th><th>Qtd</th><th>Valor Unit.</th><th>Total</th><th>Status</th><th>Data</th></tr></thead>
+        <thead><tr><th>#</th><th>Produto</th><th>Qtd</th><th>Valor Unit.</th><th>Total</th><th>Status</th><th>Data</th><th></th></tr></thead>
         <tbody>
           {% for o in minhas_ofertas_env %}
           <tr>
             <td>{{ o.ID_OFERTA }}</td>
-            <td>{{ o.ANUNCIO_TITULO }}</td>
+            <td><a href="{{ url_for('ver_anuncio', id_anuncio=o.ID_ANUNCIO) }}" style="color:#1e293b;font-weight:600;text-decoration:none;">{{ o.ANUNCIO_TITULO }}</a></td>
             <td>{{ o.QUANTIDADE }}</td>
             <td>R$ {{ "%.2f"|format(o.VALOR / o.QUANTIDADE) }}</td>
             <td><strong style="color:#16a34a;">R$ {{ "%.2f"|format(o.VALOR) }}</strong></td>
@@ -1162,6 +1162,13 @@
               {% else %}<span class="chip chip-gray">Recusada</span>{% endif %}
             </td>
             <td style="color:#64748b;">{{ o.DATA_HORA[:10] }}</td>
+            <td style="white-space:nowrap;">
+              {% if o.STATUS == 'PENDENTE' %}
+              <form action="/ofertas/{{ o.ID_OFERTA }}/cancelar" method="post" style="display:inline;">
+                <button type="submit" class="btn btn-ghost btn-sm" style="color:#dc2626;">Cancelar</button>
+              </form>
+              {% endif %}
+            </td>
           </tr>
           {% endfor %}
         </tbody>
@@ -1520,15 +1527,58 @@
   <div class="card" style="padding:0;">{{ render_table(resultados.rf8) }}</div>
 
   {# ── Mais / Menos Vendidos (RF11) ── #}
-  <div class="section-title">Mais e Menos Vendidos</div>
+  <div class="section-header">
+    <div class="section-title">Mais e Menos Vendidos</div>
+    <select class="inline-select" onchange="quickFilter('cod_cat_filtro', this.value)">
+      <option value="">Todas as categorias</option>
+      {% for c in categorias %}
+      <option value="{{ c.CODIGO }}" {% if c.CODIGO == filtros.cod_cat_filtro %}selected{% endif %}>{{ c.NOME }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <p class="section-desc">Top {{ filtros.x }} mais vendidos (com vendas no período) e {{ filtros.y }} menos vendidos por categoria.</p>
   <div class="two-col">
     <div class="card">
       <div class="card-title">Mais vendidos</div>
-      {{ render_table(resultados.rf11.mais_vendidos) }}
+      {% if resultados.rf11.mais_vendidos %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Produto</th><th>Categoria</th><th>Vendidos</th></tr></thead>
+          <tbody>
+            {% for p in resultados.rf11.mais_vendidos %}
+            <tr>
+              <td><a href="{{ url_for('ver_anuncio', id_anuncio=p.ID_ANUNCIO) }}" style="color:#1e293b;font-weight:600;text-decoration:none;">{{ p.PRODUTO }}</a></td>
+              <td>{{ p.CATEGORIA }}</td>
+              <td><strong style="color:#16a34a;">{{ p.QTD_VENDIDA }}x</strong></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="text-muted">Nenhum produto vendido no período selecionado.</p>
+      {% endif %}
     </div>
     <div class="card">
       <div class="card-title">Menos vendidos</div>
-      {{ render_table(resultados.rf11.menos_vendidos) }}
+      {% if resultados.rf11.menos_vendidos %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Produto</th><th>Categoria</th><th>Vendidos</th></tr></thead>
+          <tbody>
+            {% for p in resultados.rf11.menos_vendidos %}
+            <tr>
+              <td><a href="{{ url_for('ver_anuncio', id_anuncio=p.ID_ANUNCIO) }}" style="color:#1e293b;font-weight:600;text-decoration:none;">{{ p.PRODUTO }}</a></td>
+              <td>{{ p.CATEGORIA }}</td>
+              <td><span class="{% if p.QTD_VENDIDA == 0 %}text-muted{% endif %}">{{ p.QTD_VENDIDA }}x</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="text-muted">Nenhum outro produto na categoria para exibir.</p>
+      {% endif %}
     </div>
   </div>
 
