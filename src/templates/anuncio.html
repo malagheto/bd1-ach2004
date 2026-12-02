@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ anuncio.TITULO }} — MarketHub</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f1f5f9;
+      color: #1e293b;
+      line-height: 1.5;
+    }
+
+    /* ── Navbar ── */
+    .navbar {
+      background: #0f172a;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 0 24px;
+      position: sticky;
+      top: 0;
+      z-index: 200;
+      box-shadow: 0 1px 8px rgba(0,0,0,.3);
+    }
+    .brand {
+      font-size: 22px;
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: -0.5px;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+    .brand span { color: #3b82f6; }
+
+    .search-form {
+      flex: 1;
+      display: flex;
+      max-width: 560px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1.5px solid #334155;
+      transition: border-color .15s;
+    }
+    .search-form:focus-within { border-color: #3b82f6; }
+    .search-cat {
+      padding: 0 10px;
+      border: none;
+      border-right: 1.5px solid #334155;
+      background: #1e293b;
+      color: #94a3b8;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .search-cat:focus { outline: none; }
+    .search-input {
+      flex: 1;
+      padding: 0 14px;
+      border: none;
+      background: #1e293b;
+      color: #fff;
+      font-size: 14px;
+      min-width: 0;
+    }
+    .search-input::placeholder { color: #64748b; }
+    .search-input:focus { outline: none; }
+    .search-btn {
+      padding: 0 18px;
+      background: #3b82f6;
+      color: #fff;
+      border: none;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s;
+      white-space: nowrap;
+    }
+    .search-btn:hover { background: #2563eb; }
+
+    .navbar-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .nav-btn {
+      background: none;
+      border: 1.5px solid #334155;
+      color: #cbd5e1;
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color .15s, color .15s;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+    .nav-btn:hover { border-color: #3b82f6; color: #3b82f6; }
+    .nav-btn.accent {
+      background: #3b82f6;
+      border-color: #3b82f6;
+      color: #fff;
+    }
+    .nav-btn.accent:hover { background: #2563eb; color: #fff; }
+
+    .user-menu { position: relative; }
+    .user-trigger {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: none;
+      border: 1.5px solid #334155;
+      border-radius: 8px;
+      padding: 6px 12px;
+      color: #cbd5e1;
+      cursor: pointer;
+      font-size: 13px;
+      transition: border-color .15s;
+    }
+    .user-trigger:hover { border-color: #64748b; }
+    .avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #2563eb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .user-dropdown {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0,0,0,.12);
+      min-width: 180px;
+      overflow: hidden;
+      z-index: 300;
+    }
+    .user-dropdown.open { display: block; }
+    .dropdown-header { padding: 14px 16px; border-bottom: 1px solid #f1f5f9; }
+    .dropdown-name { font-weight: 700; font-size: 14px; color: #1e293b; }
+    .dropdown-item {
+      display: block;
+      width: 100%;
+      padding: 10px 16px;
+      text-align: left;
+      background: none;
+      border: none;
+      font-size: 14px;
+      color: #374151;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .dropdown-item:hover { background: #f8fafc; }
+    .dropdown-item.danger { color: #dc2626; }
+    .dropdown-item.danger:hover { background: #fef2f2; }
+    .badge-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #ef4444;
+      color: #fff;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      margin-left: 2px;
+    }
+
+    /* ── Flash ── */
+    .flash-container { padding: 12px 24px 0; max-width: 1200px; margin: 0 auto; }
+    .flash {
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      margin-bottom: 8px;
+      border: 1px solid;
+    }
+    .flash-success { background: #f0fdf4; color: #16a34a; border-color: #bbf7d0; }
+    .flash-error   { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+
+    /* ── Layout ── */
+    .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #64748b;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+    .back-link:hover { color: #2563eb; }
+
+    /* ── Product Detail Card ── */
+    .detail-card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+    }
+    @media (max-width: 800px) {
+      .detail-card { grid-template-columns: 1fr; }
+    }
+    .detail-thumb {
+      min-height: 280px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .detail-thumb-letter {
+      font-size: 88px;
+      font-weight: 900;
+      opacity: .25;
+      text-transform: uppercase;
+    }
+    .cat-badge {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .own-badge {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.9);
+      color: #64748b;
+      border: 1px solid #e2e8f0;
+    }
+    .detail-body {
+      padding: 28px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .detail-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .detail-title { font-size: 24px; font-weight: 800; color: #0f172a; line-height: 1.25; }
+    .detail-price { font-size: 30px; font-weight: 800; color: #16a34a; }
+    .detail-desc { font-size: 15px; color: #334155; }
+    .detail-meta-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 14px 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      font-size: 13px;
+      color: #475569;
+    }
+    .detail-meta-box strong { color: #0f172a; }
+    .detail-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    /* ── Buttons & Chips ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 7px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s, transform .1s;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-success { background: #16a34a; color: #fff; }
+    .btn-success:hover { background: #15803d; }
+    .btn-outline { background: transparent; border: 1.5px solid #2563eb; color: #2563eb; }
+    .btn-outline:hover { background: #eff6ff; }
+    .btn-ghost   { background: transparent; border: 1.5px solid #e2e8f0; color: #374151; }
+    .btn-ghost:hover { background: #f8fafc; }
+    .btn-sm      { padding: 6px 14px; font-size: 13px; }
+    .chip {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .chip-green { background: #dcfce7; color: #16a34a; }
+    .chip-blue  { background: #dbeafe; color: #2563eb; }
+    .chip-gray  { background: #f1f5f9; color: #64748b; }
+    .rep-stars  { color: #f59e0b; }
+
+    /* ── Similar Listings ── */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 32px 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e2e8f0;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .section-title { font-size: 17px; font-weight: 700; color: #1e293b; }
+    .section-sub   { font-size: 13px; color: #64748b; }
+    .listings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    .listing-card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      overflow: hidden;
+      transition: box-shadow .2s, transform .2s;
+      text-decoration: none;
+      color: inherit;
+      display: block;
+    }
+    .listing-card:hover {
+      box-shadow: 0 4px 20px rgba(0,0,0,.1);
+      transform: translateY(-2px);
+    }
+    .card-thumb {
+      height: 130px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .card-thumb-letter {
+      font-size: 44px;
+      font-weight: 900;
+      opacity: .25;
+      text-transform: uppercase;
+    }
+    .card-body { padding: 14px; }
+    .card-price { font-size: 19px; font-weight: 800; color: #16a34a; margin-bottom: 4px; }
+    .card-title-text {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1e293b;
+      margin-bottom: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .card-meta { font-size: 12px; color: #64748b; margin-bottom: 2px; }
+
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 20px;
+    }
+    .pagination-info { font-size: 13px; color: #64748b; }
+
+    /* ── Forms & Modals ── */
+    .form-group { margin-bottom: 14px; }
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #374151;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-bottom: 5px;
+    }
+    .form-group input {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 7px;
+      font-size: 14px;
+      color: #1e293b;
+      background: #fff;
+    }
+    .form-group input:focus {
+      outline: none;
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59,130,246,.1);
+    }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 500px) { .form-row { grid-template-columns: 1fr; } }
+
+    dialog {
+      border: none;
+      border-radius: 12px;
+      padding: 0;
+      margin: auto;
+      max-width: 440px;
+      width: 92%;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0,0,0,.25);
+    }
+    dialog::backdrop { background: rgba(15,23,42,.6); backdrop-filter: blur(2px); }
+    .dialog-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 22px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .dialog-header h3 { font-size: 16px; font-weight: 700; color: #1e293b; }
+    .dialog-close {
+      background: none;
+      border: none;
+      font-size: 20px;
+      color: #94a3b8;
+      cursor: pointer;
+      line-height: 1;
+      padding: 2px 6px;
+    }
+    .dialog-close:hover { color: #374151; }
+    .dialog-body { padding: 22px; }
+    .dialog-footer {
+      padding: 14px 22px;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .dialog-info { margin-bottom: 14px; }
+    .dialog-info p { font-size: 14px; color: #374151; margin-bottom: 4px; }
+    .dialog-info strong { color: #1e293b; }
+    .text-muted { font-size: 14px; color: #94a3b8; }
+
+    footer {
+      text-align: center;
+      padding: 32px 24px;
+      color: #94a3b8;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+
+{% set cat_color = {
+  'Eletrônicos': {'bg': 'linear-gradient(135deg,#dbeafe,#bfdbfe)', 'text': '#1d4ed8'},
+  'Móveis':      {'bg': 'linear-gradient(135deg,#dcfce7,#bbf7d0)', 'text': '#15803d'},
+  'Esportes':    {'bg': 'linear-gradient(135deg,#ffedd5,#fed7aa)', 'text': '#c2410c'},
+} %}
+{% set cc = cat_color.get(anuncio.CATEGORIA_NOME, {'bg': 'linear-gradient(135deg,#ede9fe,#ddd6fe)', 'text': '#6d28d9'}) %}
+
+{# ─────── NAVBAR ─────── #}
+<nav class="navbar">
+  <a class="brand" href="/">Market<span>Hub</span></a>
+
+  <form class="search-form" method="get" action="/">
+    <select class="search-cat" name="cod_cat_filtro">
+      <option value="">Todas as categorias</option>
+      {% for c in categorias %}
+        <option value="{{ c.CODIGO }}">{{ c.NOME }}</option>
+      {% endfor %}
+    </select>
+    <input class="search-input" type="text" name="palavra" placeholder="O que você procura?">
+    <button class="search-btn" type="submit">Buscar</button>
+  </form>
+
+  <div class="navbar-right">
+    <a class="nav-btn accent" href="/?_tab=anunciar">+ Anunciar</a>
+    <a class="nav-btn" href="/?_tab=painel">
+      Painel{% if pendentes_count > 0 %}<span class="badge-count">{{ pendentes_count }}</span>{% endif %}
+    </a>
+
+    <div class="user-menu">
+      <button class="user-trigger" id="user-trigger">
+        <div class="avatar">{{ usuario_logado.NOME[0] }}</div>
+        <span>{{ usuario_logado.NOME.split()[0] }}</span>
+        <span style="color:#475569;">&#9662;</span>
+      </button>
+      <div class="user-dropdown" id="user-dropdown">
+        <div class="dropdown-header">
+          <div class="dropdown-name">{{ usuario_logado.NOME }}</div>
+        </div>
+        <a class="dropdown-item" href="/?_tab=compras">Minhas Compras</a>
+        <a class="dropdown-item" href="/?_tab=painel">Painel do Vendedor</a>
+        <hr style="border:none;border-top:1px solid #f1f5f9;">
+        <form action="/logout" method="post">
+          <button type="submit" class="dropdown-item danger">Sair</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</nav>
+
+{# ─────── FLASH ─────── #}
+{% with messages = get_flashed_messages() %}
+  {% if messages %}
+    <div class="flash-container">
+      {% for msg in messages %}
+        <div class="flash {% if 'Erro' in msg or 'erro' in msg %}flash-error{% else %}flash-success{% endif %}">{{ msg }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+<div class="container">
+  <a class="back-link" href="/">&#8592; Voltar para Explorar</a>
+
+  <div class="detail-card">
+    <div class="detail-thumb" style="background: {{ cc.bg }};">
+      <span class="cat-badge" style="background: {{ cc.bg }}; color: {{ cc.text }}; border: 1px solid {{ cc.text }}33;">{{ anuncio.CATEGORIA_NOME }}</span>
+      <span class="detail-thumb-letter" style="color: {{ cc.text }};">{{ anuncio.CATEGORIA_NOME[0] }}</span>
+      {% if is_mine %}
+        <span class="own-badge">Seu anúncio</span>
+      {% endif %}
+    </div>
+
+    <div class="detail-body">
+      <div class="detail-header">
+        <h1 class="detail-title">{{ anuncio.TITULO }}</h1>
+        <span class="chip {% if anuncio.STATUS == 'ATIVO' %}chip-green{% elif anuncio.STATUS == 'VENDIDO' %}chip-blue{% else %}chip-gray{% endif %}">{{ anuncio.STATUS }}</span>
+      </div>
+
+      <div class="detail-price">R$ {{ "%.2f"|format(anuncio.PRECO) }}</div>
+      <p class="detail-desc">{{ anuncio.DESCRICAO }}</p>
+
+      <div class="detail-meta-box">
+        <div>
+          <div style="color:#64748b;font-size:11px;text-transform:uppercase;font-weight:700;">Disponível</div>
+          <strong>{{ anuncio.QUANTIDADE }} {{ 'unidade' if anuncio.QUANTIDADE == 1 else 'unidades' }}</strong>
+        </div>
+        <div>
+          <div style="color:#64748b;font-size:11px;text-transform:uppercase;font-weight:700;">Vendedor</div>
+          <strong>{{ anuncio.VENDEDOR_NOME }}</strong>
+          {% if rep_por_vendedor.get(anuncio.CPF_VEND) %}
+            &nbsp;<span class="rep-stars">★</span> {{ rep_por_vendedor.get(anuncio.CPF_VEND) }}
+          {% endif %}
+        </div>
+        <div>
+          <div style="color:#64748b;font-size:11px;text-transform:uppercase;font-weight:700;">Localização</div>
+          <strong>{{ anuncio.CIDADE }} / {{ anuncio.ESTADO }}</strong>
+          <div style="font-size:12px;color:#64748b;">{% if anuncio.REGIAO %}{{ anuncio.REGIAO }} &nbsp;·&nbsp; {% endif %}{{ anuncio.DISTANCIA_KM }} km</div>
+        </div>
+      </div>
+
+      {% if is_mine %}
+        <div class="detail-actions">
+          <span class="chip chip-gray" style="align-self:center;">Publicado por você</span>
+          <a class="btn btn-outline btn-sm" href="/?_tab=painel">Gerenciar no Painel</a>
+        </div>
+      {% elif anuncio.STATUS == 'ATIVO' and anuncio.QUANTIDADE > 0 %}
+        <div class="detail-actions">
+          <button class="btn btn-outline" onclick="document.getElementById('oferta-{{ anuncio.ID_ANUNCIO }}').showModal()">Fazer Oferta</button>
+          <button class="btn btn-success" onclick="document.getElementById('comprar-{{ anuncio.ID_ANUNCIO }}').showModal()">Comprar Agora</button>
+        </div>
+      {% else %}
+        <p class="text-muted">Este anúncio não está disponível para compra no momento.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  {# Modals (somente se disponível e não for do próprio vendedor) #}
+  {% if not is_mine and anuncio.STATUS == 'ATIVO' and anuncio.QUANTIDADE > 0 %}
+  <dialog id="oferta-{{ anuncio.ID_ANUNCIO }}">
+    <div class="dialog-header">
+      <h3>Fazer Oferta</h3>
+      <button class="dialog-close" onclick="this.closest('dialog').close()">×</button>
+    </div>
+    <form action="/ofertas" method="post">
+      <input type="hidden" name="cpf_comp" value="{{ usuario_logado.CPF }}">
+      <input type="hidden" name="id_anuncio" value="{{ anuncio.ID_ANUNCIO }}">
+      <input type="hidden" name="next" value="/anuncios/{{ anuncio.ID_ANUNCIO }}">
+      <div class="dialog-body">
+        <div class="dialog-info">
+          <p><strong>{{ anuncio.TITULO }}</strong></p>
+          <p style="font-size:13px;color:#64748b;">{{ anuncio.DESCRICAO }}</p>
+          <p>Vendedor: {{ anuncio.VENDEDOR_NOME }} &nbsp; <span class="rep-stars">★</span> {{ rep_por_vendedor.get(anuncio.CPF_VEND) or '—' }}</p>
+          <p>Preço anunciado: <strong style="color:#16a34a;">R$ {{ "%.2f"|format(anuncio.PRECO) }}</strong></p>
+          <p>Disponível: <strong>{{ anuncio.QUANTIDADE }}</strong> {{ 'unidade' if anuncio.QUANTIDADE == 1 else 'unidades' }}</p>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Quantidade</label>
+            <input type="number" name="quantidade" value="1" min="1" max="{{ anuncio.QUANTIDADE }}" step="1" oninput="atualizarPrecoOferta({{ anuncio.ID_ANUNCIO }}, {{ anuncio.PRECO }})" required>
+          </div>
+          <div class="form-group">
+            <label>Sua oferta (R$)</label>
+            <input type="number" step="0.01" min="0.01" name="valor" value="{{ '%.2f'|format(anuncio.PRECO) }}" required>
+          </div>
+        </div>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="btn btn-ghost btn-sm" onclick="this.closest('dialog').close()">Cancelar</button>
+        <button type="submit" class="btn btn-primary btn-sm">Enviar Oferta</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="comprar-{{ anuncio.ID_ANUNCIO }}">
+    <div class="dialog-header">
+      <h3>Confirmar Compra</h3>
+      <button class="dialog-close" onclick="this.closest('dialog').close()">×</button>
+    </div>
+    <form action="/vendas" method="post">
+      <input type="hidden" name="cpf_comp" value="{{ usuario_logado.CPF }}">
+      <input type="hidden" name="id_anuncio" value="{{ anuncio.ID_ANUNCIO }}">
+      <input type="hidden" name="next" value="/anuncios/{{ anuncio.ID_ANUNCIO }}">
+      <div class="dialog-body">
+        <div class="dialog-info">
+          <p><strong>{{ anuncio.TITULO }}</strong></p>
+          <p style="font-size:13px;color:#64748b;">{{ anuncio.DESCRICAO }}</p>
+          <p>Vendedor: {{ anuncio.VENDEDOR_NOME }}</p>
+          <p>Preço unitário: <strong style="color:#16a34a;">R$ {{ "%.2f"|format(anuncio.PRECO) }}</strong></p>
+          <p>Disponível: <strong>{{ anuncio.QUANTIDADE }}</strong> {{ 'unidade' if anuncio.QUANTIDADE == 1 else 'unidades' }}</p>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Quantidade</label>
+            <input type="number" name="quantidade" value="1" min="1" max="{{ anuncio.QUANTIDADE }}" step="1" oninput="atualizarPrecoCompra({{ anuncio.ID_ANUNCIO }}, {{ anuncio.PRECO }})" required>
+          </div>
+          <div class="form-group">
+            <label>Total a pagar (R$)</label>
+            <input type="text" id="total-compra-{{ anuncio.ID_ANUNCIO }}" value="{{ '%.2f'|format(anuncio.PRECO) }}" readonly disabled style="background:#f8fafc;color:#16a34a;font-weight:700;cursor:not-allowed;">
+          </div>
+        </div>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="btn btn-ghost btn-sm" onclick="this.closest('dialog').close()">Cancelar</button>
+        <button type="submit" class="btn btn-success btn-sm">Comprar Agora</button>
+      </div>
+    </form>
+  </dialog>
+  {% endif %}
+
+  {# ── Produtos Similares (RF2) ── #}
+  <div class="section-header">
+    <div class="section-title">Produtos Similares</div>
+    {% if total_similares > 0 %}
+      <span class="section-sub">Mostrando {{ similares | length }} de {{ total_similares }} similar(es)</span>
+    {% endif %}
+  </div>
+
+  {% if similares %}
+    <div class="listings-grid">
+      {% for s in similares %}
+        {% set sc = cat_color.get(s.CATEGORIA, {'bg': 'linear-gradient(135deg,#ede9fe,#ddd6fe)', 'text': '#6d28d9'}) %}
+        <a class="listing-card" href="{{ url_for('ver_anuncio', id_anuncio=s.ID_ANUNCIO, x=x_val if x_val != 3 else None, raio_km=raio_km if raio_km != 500.0 else None) }}">
+          <div class="card-thumb" style="background: {{ sc.bg }};">
+            <span class="cat-badge" style="background: {{ sc.bg }}; color: {{ sc.text }}; border: 1px solid {{ sc.text }}33;">{{ s.CATEGORIA }}</span>
+            <span class="card-thumb-letter" style="color: {{ sc.text }};">{{ s.CATEGORIA[0] }}</span>
+          </div>
+          <div class="card-body">
+            <div class="card-price">R$ {{ "%.2f"|format(s.PRECO) }}</div>
+            <div class="card-title-text" title="{{ s.TITULO }}">{{ s.TITULO }}</div>
+            <div class="card-meta">Disponível: <strong>{{ s.QUANTIDADE }}</strong> {{ 'unidade' if s.QUANTIDADE == 1 else 'unidades' }}</div>
+            <div class="card-meta"><span class="rep-stars">★</span> {{ rep_por_nome.get(s.VENDEDOR) or '—' }} &nbsp;·&nbsp; {{ s.VENDEDOR }}</div>
+            <div class="card-meta">{{ s.CIDADE }} &nbsp;·&nbsp; {{ s.DISTANCIA_KM }} km</div>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+
+    {% if total_paginas > 1 %}
+      <div class="pagination">
+        {% if pagina > 1 %}
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('ver_anuncio', id_anuncio=anuncio.ID_ANUNCIO, pagina=pagina-1, x=x_val if x_val != 3 else None, raio_km=raio_km if raio_km != 500.0 else None) }}">Anterior</a>
+        {% endif %}
+        <span class="pagination-info">Página {{ pagina }} de {{ total_paginas }}</span>
+        {% if pagina < total_paginas %}
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('ver_anuncio', id_anuncio=anuncio.ID_ANUNCIO, pagina=pagina+1, x=x_val if x_val != 3 else None, raio_km=raio_km if raio_km != 500.0 else None) }}">Próxima</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  {% else %}
+    <p class="text-muted">Nenhum produto similar encontrado para este anúncio.</p>
+  {% endif %}
+</div>
+
+<footer>MarketHub &copy; 2026</footer>
+
+<script>
+  var trigger  = document.getElementById("user-trigger");
+  var dropdown = document.getElementById("user-dropdown");
+  trigger.addEventListener("click", function(e) {
+    e.stopPropagation();
+    dropdown.classList.toggle("open");
+  });
+  document.addEventListener("click", function() {
+    dropdown.classList.remove("open");
+  });
+
+  function atualizarPrecoOferta(id, precoUnit) {
+    var modal = document.getElementById("oferta-" + id);
+    if (!modal) return;
+    var qtdInput = modal.querySelector('input[name="quantidade"]');
+    var valorInput = modal.querySelector('input[name="valor"]');
+    var qtd = parseInt(qtdInput.value, 10);
+    if (!isNaN(qtd) && qtd >= 1) {
+      valorInput.value = (qtd * precoUnit).toFixed(2);
+    }
+  }
+
+  function atualizarPrecoCompra(id, precoUnit) {
+    var modal = document.getElementById("comprar-" + id);
+    if (!modal) return;
+    var qtdInput = modal.querySelector('input[name="quantidade"]');
+    var totalInput = document.getElementById("total-compra-" + id);
+    var qtd = parseInt(qtdInput.value, 10);
+    if (!isNaN(qtd) && qtd >= 1) {
+      totalInput.value = (qtd * precoUnit).toFixed(2);
+    } else {
+      totalInput.value = "";
+    }
+  }
+
+  document.querySelectorAll("dialog").forEach(function(d) {
+    d.addEventListener("click", function(e) {
+      if (e.target === d) d.close();
+    });
+  });
+
+  setTimeout(function() {
+    var fc = document.querySelector(".flash-container");
+    if (fc) fc.style.transition = "opacity .5s", fc.style.opacity = "0";
+  }, 4000);
+</script>
+
+</body>
+</html>

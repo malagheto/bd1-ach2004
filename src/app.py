@@ -40,6 +40,16 @@ def _float_arg(name: str, default: float) -> float:
         return default
 
 
+def _safe_next_anuncio() -> str | None:
+    nxt = (request.form.get("next") or "").strip()
+    if nxt.startswith("/anuncios/") and nxt[len("/anuncios/"):].isdigit():
+        return nxt
+    return None
+
+
+SIMILARES_POR_PAGINA = 4
+
+
 # ── Auth ───────────────────────────────────────────────────
 @app.route("/login", methods=["GET", "POST"])
 def login():
@@ -135,13 +145,6 @@ def index():
     d_fim          = request.args.get("d_fim") or "2026-12-31"
     x_val          = max(1, _int_arg("x", 3))
     y_val          = max(1, _int_arg("y", 2))
-    raw_base       = request.args.get("id_anuncio_base")
-    if raw_base is None:
-        id_anuncio_base = anuncios[0]["ID_ANUNCIO"] if anuncios else None
-    elif raw_base.strip() == "":
-        id_anuncio_base = None
-    else:
-        id_anuncio_base = _int_arg("id_anuncio_base", anuncios[0]["ID_ANUNCIO"] if anuncios else 1)
     cod_cat_filtro = (request.args.get("cod_cat_filtro") or "").strip()
     cod_cat_int    = int(cod_cat_filtro) if cod_cat_filtro.isdigit() else None
     palavra        = request.args.get("palavra", "")
@@ -151,7 +154,6 @@ def index():
 
     resultados = {
         "rf1":  q.rf1_reputacao_vendedores(),
-        "rf2":  q.rf2_anuncios_semelhantes(id_anuncio_base, x=x_val, raio_km=raio_km) if id_anuncio_base else [],
         "rf3":  q.rf3_consolidado_usuarios(d_ini, d_fim),
         "rf4":  q.rf4_top_vendedores_por_categoria(x=x_val),
         "rf5":  q.rf5_painel_precificacao(),
@@ -168,6 +170,12 @@ def index():
     rep_por_nome     = {r["VENDEDOR"]: r["REPUTACAO_PONDERADA"] for r in resultados["rf1"]}
 
     # Dados filtrados pelo usuário logado
+    ativos_ids          = {a["ID_ANUNCIO"] for a in anuncios if a["STATUS"] == "ATIVO" and a["QUANTIDADE"] > 0}
+    em_alta = sorted(
+        [p for p in resultados["rf11"]["mais_vendidos"] if p["ID_ANUNCIO"] in ativos_ids and p["QTD_VENDIDA"] > 0],
+        key=lambda p: p["QTD_VENDIDA"],
+        reverse=True,
+    )[:6]
     meus_anuncios       = [a for a in anuncios if a["CPF_VEND"] == u["CPF"]]
     meus_anuncio_ids    = {a["ID_ANUNCIO"] for a in meus_anuncios}
     ofertas_recebidas   = [o for o in ofertas if o["ID_ANUNCIO"] in meus_anuncio_ids]
@@ -192,6 +200,7 @@ def index():
         resultados=resultados,
         rep_por_vendedor=rep_por_vendedor,
         rep_por_nome=rep_por_nome,
+        em_alta=em_alta,
         meus_anuncios=meus_anuncios,
         ofertas_recebidas=ofertas_recebidas,
         minhas_compras=minhas_compras,
@@ -201,9 +210,80 @@ def index():
         avaliadas_ids=avaliadas_ids,
         filtros={
             "d_ini": d_ini, "d_fim": d_fim, "x": x_val, "y": y_val,
-            "id_anuncio_base": id_anuncio_base, "cod_cat_filtro": cod_cat_int,
+            "cod_cat_filtro": cod_cat_int,
             "palavra": palavra, "preco_min": preco_min, "preco_max": preco_max, "raio_km": raio_km,
         },
+    )
+
+
+@app.route("/anuncios/<int:id_anuncio>", methods=["GET"])
+def ver_anuncio(id_anuncio: int):
+    redir = requer_login()
+    if redir:
+        return redir
+
+    u = usuario_logado()
+    conn = get_connection()
+    try:
+        usuario_atual = conn.execute(
+            "SELECT CPF FROM USUARIO WHERE CPF = ?", (u["CPF"],)
+        ).fetchone()
+        if not usuario_atual:
+            session.clear()
+            return redirect(url_for("login"))
+
+        anuncio_row = conn.execute(
+            """SELECT A.*, C.NOME AS CATEGORIA_NOME, U.NOME AS VENDEDOR_NOME,
+                      ROUND(haversine(-23.5535, -46.6525, A.LATITUDE, A.LONGITUDE), 2) AS DISTANCIA_KM
+               FROM ANUNCIO A
+               JOIN CATEGORIA C ON C.CODIGO = A.COD_CAT
+               JOIN USUARIO U ON U.CPF = A.CPF_VEND
+               WHERE A.ID_ANUNCIO = ?""",
+            (id_anuncio,),
+        ).fetchone()
+        if not anuncio_row:
+            flash("Anúncio não encontrado.")
+            return redirect(url_for("index"))
+
+        anuncio = dict(anuncio_row)
+        categorias = [dict(r) for r in conn.execute("SELECT * FROM CATEGORIA ORDER BY NOME").fetchall()]
+        pendentes_count = conn.execute(
+            """SELECT COUNT(*) FROM OFERTA O
+               JOIN ANUNCIO A ON A.ID_ANUNCIO = O.ID_ANUNCIO
+               WHERE A.CPF_VEND = ? AND O.STATUS = 'PENDENTE'""",
+            (u["CPF"],),
+        ).fetchone()[0]
+    finally:
+        conn.close()
+
+    x_val = max(1, _int_arg("x", 3))
+    raio_km = _float_arg("raio_km", 500.0)
+    similares_todos = q.rf2_anuncios_semelhantes(id_anuncio, x=x_val, raio_km=raio_km)
+    total_similares = len(similares_todos)
+    total_paginas = max(1, (total_similares + SIMILARES_POR_PAGINA - 1) // SIMILARES_POR_PAGINA)
+    pagina = min(max(1, _int_arg("pagina", 1)), total_paginas)
+    inicio = (pagina - 1) * SIMILARES_POR_PAGINA
+    similares = similares_todos[inicio : inicio + SIMILARES_POR_PAGINA]
+
+    rep_rows = q.rf1_reputacao_vendedores()
+    rep_por_vendedor = {r["CPF_VENDEDOR"]: r["REPUTACAO_PONDERADA"] for r in rep_rows}
+    rep_por_nome = {r["VENDEDOR"]: r["REPUTACAO_PONDERADA"] for r in rep_rows}
+
+    return render_template(
+        "anuncio.html",
+        usuario_logado=u,
+        categorias=categorias,
+        pendentes_count=pendentes_count,
+        anuncio=anuncio,
+        is_mine=(anuncio["CPF_VEND"] == u["CPF"]),
+        rep_por_vendedor=rep_por_vendedor,
+        rep_por_nome=rep_por_nome,
+        similares=similares,
+        total_similares=total_similares,
+        pagina=pagina,
+        total_paginas=total_paginas,
+        x_val=x_val,
+        raio_km=raio_km,
     )
 
 
@@ -214,13 +294,20 @@ def criar_anuncio():
         return redirect(url_for("login"))
     conn = get_connection()
     try:
+        preco = float(request.form["preco"])
+        quantidade = int(request.form["quantidade"])
+        if preco < 0:
+            raise ValueError("O preço não pode ser negativo.")
+        if quantidade < 1:
+            raise ValueError("A quantidade do produto deve ser pelo menos 1.")
+        regiao = (request.form.get("regiao") or "").strip() or None
         conn.execute(
-            """INSERT INTO ANUNCIO (TITULO, DESCRICAO, PRECO, CIDADE, REGIAO, ESTADO, CEP, LATITUDE, LONGITUDE, CPF_VEND, COD_CAT)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            """INSERT INTO ANUNCIO (TITULO, DESCRICAO, PRECO, QUANTIDADE, CIDADE, REGIAO, ESTADO, CEP, LATITUDE, LONGITUDE, CPF_VEND, COD_CAT)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 request.form["titulo"], request.form["descricao"],
-                float(request.form["preco"]),
-                request.form["cidade"], request.form["regiao"],
+                preco, quantidade,
+                request.form["cidade"], regiao,
                 request.form["estado"], request.form["cep"],
                 float(request.form["latitude"]), float(request.form["longitude"]),
                 session["cpf"], int(request.form["cod_cat"]),
@@ -229,6 +316,7 @@ def criar_anuncio():
         conn.commit()
         flash("Anúncio publicado com sucesso!")
     except Exception as exc:
+        conn.rollback()
         flash(f"Erro ao publicar anúncio: {exc}")
     finally:
         conn.close()
@@ -242,13 +330,15 @@ def alternar_status_anuncio(id_anuncio: int):
     conn = get_connection()
     try:
         anuncio = conn.execute(
-            "SELECT CPF_VEND, STATUS FROM ANUNCIO WHERE ID_ANUNCIO = ?",
+            "SELECT CPF_VEND, STATUS, QUANTIDADE FROM ANUNCIO WHERE ID_ANUNCIO = ?",
             (id_anuncio,),
         ).fetchone()
         if not anuncio:
             raise ValueError("Anúncio não encontrado.")
         if anuncio["CPF_VEND"] != session["cpf"]:
             raise ValueError("Você só pode alterar seus próprios anúncios.")
+        if anuncio["STATUS"] == "VENDIDO" or anuncio["QUANTIDADE"] <= 0:
+            raise ValueError("Anúncio sem estoque disponível não pode ser reativado.")
         novo_status = "PAUSADO" if anuncio["STATUS"] == "ATIVO" else "ATIVO"
         conn.execute("UPDATE ANUNCIO SET STATUS = ? WHERE ID_ANUNCIO = ?", (novo_status, id_anuncio))
         conn.commit()
@@ -268,27 +358,35 @@ def fazer_oferta():
     try:
         id_anuncio = int(request.form["id_anuncio"])
         anuncio = conn.execute(
-            "SELECT CPF_VEND, STATUS FROM ANUNCIO WHERE ID_ANUNCIO = ?",
+            "SELECT CPF_VEND, STATUS, QUANTIDADE FROM ANUNCIO WHERE ID_ANUNCIO = ?",
             (id_anuncio,),
         ).fetchone()
-        if not anuncio or anuncio["STATUS"] != "ATIVO":
+        if not anuncio or anuncio["STATUS"] != "ATIVO" or anuncio["QUANTIDADE"] <= 0:
             raise ValueError("Anúncio não disponível.")
         if anuncio["CPF_VEND"] == session["cpf"]:
             raise ValueError("Você não pode fazer oferta no próprio anúncio.")
         valor = float(request.form["valor"])
         if valor <= 0:
             raise ValueError("O valor da oferta deve ser maior que zero.")
+        quantidade = int(request.form["quantidade"])
+        if quantidade < 1:
+            raise ValueError("A quantidade da oferta deve ser pelo menos 1.")
+        if quantidade > anuncio["QUANTIDADE"]:
+            raise ValueError(
+                f"Quantidade da oferta ({quantidade}) maior que o disponível ({anuncio['QUANTIDADE']})."
+            )
         conn.execute(
-            "INSERT INTO OFERTA (VALOR, CPF_COMP, ID_ANUNCIO) VALUES (?, ?, ?)",
-            (valor, session["cpf"], id_anuncio),
+            "INSERT INTO OFERTA (VALOR, QUANTIDADE, CPF_COMP, ID_ANUNCIO) VALUES (?, ?, ?, ?)",
+            (valor, quantidade, session["cpf"], id_anuncio),
         )
         conn.commit()
         flash("Oferta enviada com sucesso!")
     except Exception as exc:
+        conn.rollback()
         flash(f"Erro ao registrar oferta: {exc}")
     finally:
         conn.close()
-    return redirect(url_for("index"))
+    return redirect(_safe_next_anuncio() or url_for("index"))
 
 
 @app.route("/ofertas/<int:id_oferta>/recusar", methods=["POST"])
@@ -328,29 +426,49 @@ def registrar_venda():
     id_oferta = request.form.get("id_oferta")
     try:
         id_anuncio = int(request.form["id_anuncio"])
-        anuncio = conn.execute("SELECT CPF_VEND, PRECO, STATUS FROM ANUNCIO WHERE ID_ANUNCIO = ?", (id_anuncio,)).fetchone()
-        if not anuncio or anuncio["STATUS"] != "ATIVO":
+        anuncio = conn.execute(
+            "SELECT CPF_VEND, PRECO, STATUS, QUANTIDADE FROM ANUNCIO WHERE ID_ANUNCIO = ?",
+            (id_anuncio,),
+        ).fetchone()
+        if not anuncio or anuncio["STATUS"] != "ATIVO" or anuncio["QUANTIDADE"] <= 0:
             raise ValueError("Anúncio não disponível.")
-        valor_unit = float(request.form.get("valor_unit") or anuncio["PRECO"])
-        quantidade = int(request.form.get("quantidade") or 1)
         if id_oferta:
             if anuncio["CPF_VEND"] != session["cpf"]:
                 raise ValueError("Apenas o vendedor pode aceitar esta oferta.")
             oferta = conn.execute(
-                "SELECT CPF_COMP, STATUS FROM OFERTA WHERE ID_OFERTA = ? AND ID_ANUNCIO = ?",
+                "SELECT CPF_COMP, STATUS, VALOR, QUANTIDADE FROM OFERTA WHERE ID_OFERTA = ? AND ID_ANUNCIO = ?",
                 (int(id_oferta), id_anuncio),
             ).fetchone()
             if not oferta or oferta["STATUS"] != "PENDENTE":
                 raise ValueError("Oferta inválida ou já processada.")
             cpf_comp = oferta["CPF_COMP"]
+            quantidade = int(oferta["QUANTIDADE"])
+            valor_unit = float(oferta["VALOR"]) / quantidade
         else:
             cpf_comp = session["cpf"]
             if anuncio["CPF_VEND"] == cpf_comp:
                 raise ValueError("Você não pode comprar o próprio anúncio.")
+            valor_unit = float(anuncio["PRECO"])
+            quantidade = int(request.form["quantidade"])
+
+        if quantidade < 1:
+            raise ValueError("A quantidade deve ser pelo menos 1.")
+        if quantidade > anuncio["QUANTIDADE"]:
+            raise ValueError(
+                f"Quantidade solicitada ({quantidade}) maior que a disponível ({anuncio['QUANTIDADE']})."
+            )
+
+        nova_qtd = anuncio["QUANTIDADE"] - quantidade
+        novo_status = "VENDIDO" if nova_qtd == 0 else "ATIVO"
+
         conn.execute(
             """INSERT INTO VENDA (VALOR_UNIT, QUANTIDADE, STATUS, CPF_COMP, CPF_VEND, ID_ANUNCIO)
                VALUES (?, ?, 'CONCLUIDA', ?, ?, ?)""",
             (valor_unit, quantidade, cpf_comp, anuncio["CPF_VEND"], id_anuncio),
+        )
+        conn.execute(
+            "UPDATE ANUNCIO SET QUANTIDADE = ?, STATUS = ? WHERE ID_ANUNCIO = ?",
+            (nova_qtd, novo_status, id_anuncio),
         )
         if id_oferta:
             conn.execute(
@@ -358,18 +476,26 @@ def registrar_venda():
                 (int(id_oferta), id_anuncio),
             )
             conn.execute(
-                "UPDATE OFERTA SET STATUS = 'RECUSADA' WHERE ID_ANUNCIO = ? AND ID_OFERTA <> ? AND STATUS = 'PENDENTE'",
-                (id_anuncio, int(id_oferta)),
+                """UPDATE OFERTA SET STATUS = 'RECUSADA'
+                   WHERE ID_ANUNCIO = ? AND ID_OFERTA <> ? AND STATUS = 'PENDENTE' AND QUANTIDADE > ?""",
+                (id_anuncio, int(id_oferta), nova_qtd),
+            )
+        else:
+            conn.execute(
+                """UPDATE OFERTA SET STATUS = 'RECUSADA'
+                   WHERE ID_ANUNCIO = ? AND STATUS = 'PENDENTE' AND QUANTIDADE > ?""",
+                (id_anuncio, nova_qtd),
             )
         conn.commit()
         flash("Oferta aceita e venda concluída!" if id_oferta else "Compra finalizada com sucesso!")
     except Exception as exc:
+        conn.rollback()
         flash(f"Erro ao finalizar compra: {exc}")
     finally:
         conn.close()
     if id_oferta:
         return redirect(url_for("index", _tab="painel"))
-    return redirect(url_for("index"))
+    return redirect(_safe_next_anuncio() or url_for("index"))
 
 
 @app.route("/avaliacoes", methods=["POST"])

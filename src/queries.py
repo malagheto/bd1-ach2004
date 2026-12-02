@@ -57,6 +57,7 @@ def rf2_anuncios_semelhantes(id_anuncio: int, x: int = 3, tolerancia_preco_pct: 
         A.TITULO,
         C.NOME AS CATEGORIA,
         A.PRECO,
+        A.QUANTIDADE,
         A.CIDADE,
         U.NOME AS VENDEDOR,
         ROUND(haversine(B.LATITUDE, B.LONGITUDE, A.LATITUDE, A.LONGITUDE), 2) AS DISTANCIA_KM
@@ -66,6 +67,7 @@ def rf2_anuncios_semelhantes(id_anuncio: int, x: int = 3, tolerancia_preco_pct: 
     JOIN USUARIO U ON U.CPF = A.CPF_VEND
     WHERE A.ID_ANUNCIO <> B.ID_ANUNCIO
       AND A.STATUS = 'ATIVO'
+      AND A.QUANTIDADE > 0
       AND A.COD_CAT = B.COD_CAT
       AND A.PRECO BETWEEN B.PRECO * (1.0 - ?) AND B.PRECO * (1.0 + ?)
       AND haversine(B.LATITUDE, B.LONGITUDE, A.LATITUDE, A.LONGITUDE) <= ?
@@ -226,6 +228,7 @@ def rf7_buscar_anuncios(
         A.DESCRICAO,
         C.NOME AS CATEGORIA,
         A.PRECO,
+        A.QUANTIDADE,
         A.CIDADE,
         A.REGIAO,
         A.CPF_VEND,
@@ -235,6 +238,7 @@ def rf7_buscar_anuncios(
     JOIN CATEGORIA C ON C.CODIGO = A.COD_CAT
     JOIN USUARIO U ON U.CPF = A.CPF_VEND
     WHERE A.STATUS = 'ATIVO'
+      AND A.QUANTIDADE > 0
       AND (A.TITULO LIKE ? OR A.DESCRICAO LIKE ?)
       AND (? IS NULL OR A.COD_CAT = ?)
       AND A.PRECO BETWEEN ? AND ?

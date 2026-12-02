@@ -383,6 +383,12 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    .card-title-link {
+      color: inherit;
+      text-decoration: none;
+      display: block;
+    }
+    .card-title-link:hover { color: #2563eb; }
     .card-meta { font-size: 12px; color: #64748b; margin-bottom: 2px; }
     .card-rating { color: #f59e0b; font-weight: 600; }
     .card-actions {
@@ -491,8 +497,11 @@
       border: none;
       border-radius: 12px;
       padding: 0;
+      margin: auto;
       max-width: 440px;
       width: 92%;
+      max-height: 90vh;
+      overflow-y: auto;
       box-shadow: 0 20px 60px rgba(0,0,0,.25);
     }
     dialog::backdrop { background: rgba(15,23,42,.6); backdrop-filter: blur(2px); }
@@ -574,6 +583,12 @@
       font-size: 12px;
       font-weight: 600;
       white-space: nowrap;
+      text-decoration: none;
+      transition: background .15s, border-color .15s;
+    }
+    .em-alta-chip:hover {
+      background: #fef08a;
+      border-color: #f59e0b;
     }
 
     /* ── Inline select (for interactive analytics) ── */
@@ -598,15 +613,6 @@
       border-bottom: 1px solid #e2e8f0;
     }
     .section-header .section-title { margin: 0; padding: 0; border: none; }
-
-    /* ── Similares section ── */
-    .similares-form {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 16px;
-      flex-wrap: wrap;
-    }
 
     /* ── Footer ── */
     footer {
@@ -733,12 +739,12 @@
 ═══════════════════════════════════════════════════════════════ #}
 <div id="explorar" class="tab-pane active">
 
-  {# Em Alta bar (RF11) #}
-  {% if resultados.rf11 and resultados.rf11.mais_vendidos %}
+  {# Em Alta bar (RF11 — somente anúncios ativos) #}
+  {% if em_alta %}
   <div class="em-alta-bar">
     <span class="em-alta-label">Em alta:</span>
-    {% for p in resultados.rf11.mais_vendidos[:6] %}
-      <span class="em-alta-chip">{{ p.PRODUTO }} &nbsp; {{ p.QTD_VENDIDA }}x</span>
+    {% for p in em_alta %}
+      <a class="em-alta-chip" href="{{ url_for('ver_anuncio', id_anuncio=p.ID_ANUNCIO, x=filtros.x if filtros.x != 3 else None, raio_km=filtros.raio_km if filtros.raio_km != 500.0 else None) }}">{{ p.PRODUTO }} &nbsp; {{ p.QTD_VENDIDA }}x</a>
     {% endfor %}
   </div>
   {% endif %}
@@ -777,18 +783,24 @@
   <div class="listings-grid">
     {% for a in resultados_busca %}
       {% set cc = cat_color.get(a.CATEGORIA, {'bg': 'linear-gradient(135deg,#ede9fe,#ddd6fe)', 'text': '#6d28d9'}) %}
+      {% set detalhe_url = url_for('ver_anuncio', id_anuncio=a.ID_ANUNCIO, x=filtros.x if filtros.x != 3 else None, raio_km=filtros.raio_km if filtros.raio_km != 500.0 else None) %}
       <div class="listing-card">
-        <div class="card-thumb" style="background: {{ cc.bg }};">
-          <span class="cat-badge" style="background: {{ cc.bg }}; color: {{ cc.text }}; border: 1px solid {{ cc.text }}33;">{{ a.CATEGORIA }}</span>
-          <span class="card-thumb-letter" style="color: {{ cc.text }};">{{ a.CATEGORIA[0] }}</span>
-          {% if a.ID_ANUNCIO in (meus_anuncios | map(attribute='ID_ANUNCIO') | list) %}
-            <span class="own-badge">Seu anúncio</span>
-          {% endif %}
-        </div>
+        <a href="{{ detalhe_url }}" style="display:block;text-decoration:none;">
+          <div class="card-thumb" style="background: {{ cc.bg }};">
+            <span class="cat-badge" style="background: {{ cc.bg }}; color: {{ cc.text }}; border: 1px solid {{ cc.text }}33;">{{ a.CATEGORIA }}</span>
+            <span class="card-thumb-letter" style="color: {{ cc.text }};">{{ a.CATEGORIA[0] }}</span>
+            {% if a.ID_ANUNCIO in (meus_anuncios | map(attribute='ID_ANUNCIO') | list) %}
+              <span class="own-badge">Seu anúncio</span>
+            {% endif %}
+          </div>
+        </a>
         <div class="card-body">
           <div class="card-price">R$ {{ "%.2f"|format(a.PRECO) }}</div>
-          <div class="card-title-text" title="{{ a.TITULO }}">{{ a.TITULO }}</div>
+          <a href="{{ detalhe_url }}" class="card-title-link" title="{{ a.TITULO }}">
+            <div class="card-title-text">{{ a.TITULO }}</div>
+          </a>
           <div class="card-meta" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="{{ a.DESCRICAO }}">{{ a.DESCRICAO }}</div>
+          <div class="card-meta">Disponível: <strong>{{ a.QUANTIDADE }}</strong> {{ 'unidade' if a.QUANTIDADE == 1 else 'unidades' }}</div>
           <div class="card-meta"><span class="rep-stars">★</span> {{ rep_por_nome.get(a.VENDEDOR, '—') if rep_por_nome.get(a.VENDEDOR) else '—' }} &nbsp;·&nbsp; {{ a.VENDEDOR }}</div>
           <div class="card-meta">{{ a.CIDADE }} &nbsp;·&nbsp; {{ a.DISTANCIA_KM }} km</div>
           {% set is_mine = a.ID_ANUNCIO in (meus_anuncios | map(attribute='ID_ANUNCIO') | list) %}
@@ -821,10 +833,17 @@
               <p style="font-size:13px;color:#64748b;">{{ a.DESCRICAO }}</p>
               <p>Vendedor: {{ a.VENDEDOR }} &nbsp; <span class="rep-stars">★</span> {{ rep_por_nome.get(a.VENDEDOR) or '—' }}</p>
               <p>Preço anunciado: <strong style="color:#16a34a;">R$ {{ "%.2f"|format(a.PRECO) }}</strong></p>
+              <p>Disponível: <strong>{{ a.QUANTIDADE }}</strong> {{ 'unidade' if a.QUANTIDADE == 1 else 'unidades' }}</p>
             </div>
-            <div class="form-group">
-              <label>Sua oferta (R$)</label>
-              <input type="number" step="0.01" name="valor" value="{{ a.PRECO }}" required>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Quantidade</label>
+                <input type="number" name="quantidade" value="1" min="1" max="{{ a.QUANTIDADE }}" step="1" oninput="atualizarPrecoOferta({{ a.ID_ANUNCIO }}, {{ a.PRECO }})" required>
+              </div>
+              <div class="form-group">
+                <label>Sua oferta (R$)</label>
+                <input type="number" step="0.01" min="0.01" name="valor" value="{{ '%.2f'|format(a.PRECO) }}" required>
+              </div>
             </div>
           </div>
           <div class="dialog-footer">
@@ -849,10 +868,17 @@
               <p style="font-size:13px;color:#64748b;">{{ a.DESCRICAO }}</p>
               <p>Vendedor: {{ a.VENDEDOR }}</p>
               <p>Preço unitário: <strong style="color:#16a34a;">R$ {{ "%.2f"|format(a.PRECO) }}</strong></p>
+              <p>Disponível: <strong>{{ a.QUANTIDADE }}</strong> {{ 'unidade' if a.QUANTIDADE == 1 else 'unidades' }}</p>
             </div>
-            <div class="form-group">
-              <label>Quantidade</label>
-              <input type="number" name="quantidade" value="1" min="1" required>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Quantidade</label>
+                <input type="number" name="quantidade" value="1" min="1" max="{{ a.QUANTIDADE }}" step="1" oninput="atualizarPrecoCompra({{ a.ID_ANUNCIO }}, {{ a.PRECO }})" required>
+              </div>
+              <div class="form-group">
+                <label>Total a pagar (R$)</label>
+                <input type="text" id="total-compra-{{ a.ID_ANUNCIO }}" value="{{ '%.2f'|format(a.PRECO) }}" readonly disabled style="background:#f8fafc;color:#16a34a;font-weight:700;cursor:not-allowed;">
+              </div>
             </div>
           </div>
           <div class="dialog-footer">
@@ -869,50 +895,6 @@
       <div style="font-size:16px;font-weight:600;">Nenhum anúncio encontrado</div>
       <div style="font-size:14px;margin-top:4px;">Tente ajustar os filtros ou <a href="/" style="color:#2563eb;">limpe a busca</a></div>
     </div>
-  {% endif %}
-
-  {# ── Produtos Similares (RF2) ── #}
-  <hr class="sep" style="margin-top:32px;">
-  <div class="section-title">Produtos Similares</div>
-  <form class="similares-form" method="get" action="/" id="similares-form">
-    <input type="hidden" name="d_ini"           value="{{ filtros.d_ini }}">
-    <input type="hidden" name="d_fim"           value="{{ filtros.d_fim }}">
-    <input type="hidden" name="x"               value="{{ filtros.x }}">
-    <input type="hidden" name="y"               value="{{ filtros.y }}">
-    <input type="hidden" name="raio_km"         value="{{ filtros.raio_km }}">
-    <input type="hidden" name="cod_cat_filtro"  value="{{ filtros.cod_cat_filtro or '' }}">
-    <input type="hidden" name="palavra"         value="{{ filtros.palavra }}">
-    <input type="hidden" name="preco_min"       value="{{ filtros.preco_min }}">
-    <input type="hidden" name="preco_max"       value="{{ filtros.preco_max }}">
-    <input type="hidden" name="_tab"            value="explorar">
-    <span style="font-size:14px;color:#64748b;">Ver produtos similares a:</span>
-    <select name="id_anuncio_base" class="inline-select" onchange="this.form.submit()">
-      <option value="">— selecione um anúncio —</option>
-      {% for a in anuncios if a.STATUS == 'ATIVO' %}
-      <option value="{{ a.ID_ANUNCIO }}" {% if a.ID_ANUNCIO == filtros.id_anuncio_base %}selected{% endif %}>{{ a.TITULO }}</option>
-      {% endfor %}
-    </select>
-  </form>
-  {% if filtros.id_anuncio_base and resultados.rf2 %}
-    <div class="listings-grid">
-      {% for a in resultados.rf2 %}
-        {% set cc = cat_color.get(a.CATEGORIA, {'bg': 'linear-gradient(135deg,#ede9fe,#ddd6fe)', 'text': '#6d28d9'}) %}
-        <div class="listing-card">
-          <div class="card-thumb" style="background: {{ cc.bg }};">
-            <span class="cat-badge" style="background: {{ cc.bg }}; color: {{ cc.text }}; border: 1px solid {{ cc.text }}33;">{{ a.CATEGORIA }}</span>
-            <span class="card-thumb-letter" style="color: {{ cc.text }};">{{ a.CATEGORIA[0] }}</span>
-          </div>
-          <div class="card-body">
-            <div class="card-price">R$ {{ "%.2f"|format(a.PRECO) }}</div>
-            <div class="card-title-text" title="{{ a.TITULO }}">{{ a.TITULO }}</div>
-            <div class="card-meta">{{ a.VENDEDOR }}</div>
-            <div class="card-meta">{{ a.CIDADE }} &nbsp;·&nbsp; {{ a.DISTANCIA_KM }} km</div>
-          </div>
-        </div>
-      {% endfor %}
-    </div>
-  {% elif filtros.id_anuncio_base %}
-    <p class="text-muted">Nenhum produto similar encontrado.</p>
   {% endif %}
 
 </div>
@@ -943,9 +925,15 @@
           <label>Descrição</label>
           <input name="descricao" required placeholder="Detalhe o produto: especificações, estado...">
         </div>
-        <div class="form-group">
-          <label>Preço (R$)</label>
-          <input type="number" step="0.01" name="preco" required value="350.00">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Preço (R$)</label>
+            <input type="number" step="0.01" min="0" name="preco" required value="350.00">
+          </div>
+          <div class="form-group">
+            <label>Quantidade</label>
+            <input type="number" min="1" step="1" name="quantidade" required value="1">
+          </div>
         </div>
         <div class="form-row">
           <div class="form-group">
@@ -959,8 +947,8 @@
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>Região</label>
-            <input name="regiao" value="Centro" required>
+            <label>Região <span style="font-weight:400;color:#94a3b8;text-transform:none;">(opcional)</span></label>
+            <input name="regiao" placeholder="Ex: Centro">
           </div>
           <div class="form-group">
             <label>CEP</label>
@@ -996,7 +984,7 @@
               <tr>
                 <td>{{ r.CATEGORIA }}</td>
                 <td>{{ r.ESTADO }}</td>
-                <td>{{ r.REGIAO }}</td>
+                <td>{{ r.REGIAO or '—' }}</td>
                 <td>{{ r.QTD_ANUNCIOS }}</td>
                 <td style="color:#16a34a;font-weight:600;">R$ {{ r.PRECO_MINIMO }}</td>
                 <td><strong>R$ {{ r.PRECO_MEDIO }}</strong></td>
@@ -1159,13 +1147,15 @@
     <div class="card-title">Ofertas Enviadas</div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>#</th><th>Produto</th><th>Valor Ofertado</th><th>Status</th><th>Data</th></tr></thead>
+        <thead><tr><th>#</th><th>Produto</th><th>Qtd</th><th>Valor Unit.</th><th>Total</th><th>Status</th><th>Data</th></tr></thead>
         <tbody>
           {% for o in minhas_ofertas_env %}
           <tr>
             <td>{{ o.ID_OFERTA }}</td>
             <td>{{ o.ANUNCIO_TITULO }}</td>
-            <td>R$ {{ "%.2f"|format(o.VALOR) }}</td>
+            <td>{{ o.QUANTIDADE }}</td>
+            <td>R$ {{ "%.2f"|format(o.VALOR / o.QUANTIDADE) }}</td>
+            <td><strong style="color:#16a34a;">R$ {{ "%.2f"|format(o.VALOR) }}</strong></td>
             <td>
               {% if o.STATUS == 'PENDENTE' %}<span class="chip chip-yellow">Pendente</span>
               {% elif o.STATUS == 'ACEITA' %}<span class="chip chip-green">Aceita</span>
@@ -1276,7 +1266,7 @@
     <div class="card-title">Meus Anúncios</div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>#</th><th>Título</th><th>Categoria</th><th>Preço</th><th>Cidade</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>#</th><th>Título</th><th>Categoria</th><th>Preço</th><th>Qtd</th><th>Cidade</th><th>Status</th><th></th></tr></thead>
         <tbody>
           {% for a in meus_anuncios %}
           <tr>
@@ -1284,14 +1274,17 @@
             <td><strong>{{ a.TITULO }}</strong></td>
             <td>{{ a.CATEGORIA_NOME }}</td>
             <td style="color:#16a34a;font-weight:600;">R$ {{ "%.2f"|format(a.PRECO) }}</td>
+            <td>{{ a.QUANTIDADE }}</td>
             <td>{{ a.CIDADE }}</td>
-            <td><span class="chip {% if a.STATUS == 'ATIVO' %}chip-green{% else %}chip-gray{% endif %}">{{ a.STATUS }}</span></td>
+            <td><span class="chip {% if a.STATUS == 'ATIVO' %}chip-green{% elif a.STATUS == 'VENDIDO' %}chip-blue{% else %}chip-gray{% endif %}">{{ a.STATUS }}</span></td>
             <td>
+              {% if a.STATUS != 'VENDIDO' and a.QUANTIDADE > 0 %}
               <form action="/anuncios/{{ a.ID_ANUNCIO }}/status" method="post" style="display:inline;">
                 <button type="submit" class="btn btn-ghost btn-sm">
                   {{ 'Pausar' if a.STATUS == 'ATIVO' else 'Reativar' }}
                 </button>
               </form>
+              {% endif %}
             </td>
           </tr>
           {% endfor %}
@@ -1307,7 +1300,7 @@
     <div class="card-title">Ofertas Recebidas</div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>#</th><th>Produto</th><th>Comprador</th><th>Valor</th><th>Status</th><th>Data</th><th></th></tr></thead>
+        <thead><tr><th>#</th><th>Produto</th><th>Comprador</th><th>Qtd</th><th>Valor Unit.</th><th>Total</th><th>Status</th><th>Data</th><th></th></tr></thead>
         <tbody>
           {% for o in ofertas_recebidas %}
           {% set comp = usuarios_info.get(o.CPF_COMP, {}) %}
@@ -1318,6 +1311,8 @@
               {{ o.COMPRADOR_NOME }}
               <button class="btn btn-ghost btn-sm" style="padding:2px 6px;font-size:11px;margin-left:4px;" onclick="document.getElementById('comp-oferta-{{ o.ID_OFERTA }}').showModal()">Detalhes</button>
             </td>
+            <td>{{ o.QUANTIDADE }}</td>
+            <td>R$ {{ "%.2f"|format(o.VALOR / o.QUANTIDADE) }}</td>
             <td><strong style="color:#16a34a;">R$ {{ "%.2f"|format(o.VALOR) }}</strong></td>
             <td>
               {% if o.STATUS == 'PENDENTE' %}<span class="chip chip-yellow">Pendente</span>
@@ -1371,17 +1366,9 @@
                   <p>Produto: <strong>{{ o.ANUNCIO_TITULO }}</strong></p>
                   <p>Comprador: <strong>{{ o.COMPRADOR_NOME }}</strong> ({{ comp.get('CIDADE', '—') }}/{{ comp.get('ESTADO', '—') }})</p>
                   <p style="font-size:13px;color:#64748b;">Contato: {{ comp.get('EMAIL', '—') }} &nbsp;·&nbsp; {{ comp.get('TELEFONES', []) | join(', ') or 'Sem telefone' }}</p>
-                  <p>Oferta: <strong style="color:#16a34a;">R$ {{ "%.2f"|format(o.VALOR) }}</strong></p>
-                </div>
-                <div class="form-row">
-                  <div class="form-group">
-                    <label>Quantidade</label>
-                    <input type="number" name="quantidade" value="1" min="1" required>
-                  </div>
-                  <div class="form-group">
-                    <label>Valor unitário (R$)</label>
-                    <input type="number" step="0.01" name="valor_unit" value="{{ o.VALOR }}">
-                  </div>
+                  <p>Valor unitário: <strong>R$ {{ "%.2f"|format(o.VALOR / o.QUANTIDADE) }}</strong></p>
+                  <p>Quantidade ofertada: <strong>{{ o.QUANTIDADE }} un.</strong></p>
+                  <p>Total da venda: <strong style="color:#16a34a;">R$ {{ "%.2f"|format(o.VALOR) }}</strong></p>
                 </div>
               </div>
               <div class="dialog-footer">
@@ -1706,6 +1693,31 @@
     form.querySelector("[name=preco_max]").value = pmax;
     form.querySelector("[name=raio_km]").value   = raio;
     form.submit();
+  }
+
+  // ── Auto-adjust offer / purchase price by quantity ──
+  function atualizarPrecoOferta(id, precoUnit) {
+    var modal = document.getElementById("oferta-" + id);
+    if (!modal) return;
+    var qtdInput = modal.querySelector('input[name="quantidade"]');
+    var valorInput = modal.querySelector('input[name="valor"]');
+    var qtd = parseInt(qtdInput.value, 10);
+    if (!isNaN(qtd) && qtd >= 1) {
+      valorInput.value = (qtd * precoUnit).toFixed(2);
+    }
+  }
+
+  function atualizarPrecoCompra(id, precoUnit) {
+    var modal = document.getElementById("comprar-" + id);
+    if (!modal) return;
+    var qtdInput = modal.querySelector('input[name="quantidade"]');
+    var totalInput = document.getElementById("total-compra-" + id);
+    var qtd = parseInt(qtdInput.value, 10);
+    if (!isNaN(qtd) && qtd >= 1) {
+      totalInput.value = (qtd * precoUnit).toFixed(2);
+    } else {
+      totalInput.value = "";
+    }
   }
 
   // ── Close dialog on backdrop click ──
